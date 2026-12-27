@@ -69,24 +69,31 @@ function EditForm({ session, onDone }: EditFormProps) {
   const now = useNow(1000);
   const running = session.endedAt === null;
 
-  // The fields hold what a date and time field holds: local time, to the minute.
-  const [started, setStarted] = useState(() => toInputValue(session.startedAt));
-  const [ended, setEnded] = useState(() =>
-    session.endedAt ? toInputValue(session.endedAt) : "",
-  );
-  const [goalHours, setGoalHours] = useState(session.goalHours);
+  // What has been typed or picked in each field. null means the field was
+  // left alone: it shows what is stored, and follows it should the fast be
+  // changed somewhere else while the sheet is open.
+  const [typedStart, setTypedStart] = useState<string | null>(null);
+  const [typedEnd, setTypedEnd] = useState<string | null>(null);
+  const [pickedGoal, setPickedGoal] = useState<number | null>(null);
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
 
-  // A field that was not touched keeps its exact time, seconds included.
+  // The fields hold what a date and time field holds: local time, to the
+  // minute.
+  const storedStart = toInputValue(session.startedAt);
+  const storedEnd = session.endedAt ? toInputValue(session.endedAt) : "";
+  const started = typedStart ?? storedStart;
+  const ended = typedEnd ?? storedEnd;
+  const goalHours = pickedGoal ?? session.goalHours;
+
+  // A field that says what is stored stands for the stored time exactly,
+  // seconds included, whether it was left alone or typed back to it.
   const startedAt =
-    started === toInputValue(session.startedAt)
-      ? session.startedAt
-      : fromInputValue(started);
+    started === storedStart ? session.startedAt : fromInputValue(started);
   const endedAt =
     session.endedAt === null
       ? null
-      : ended === toInputValue(session.endedAt)
+      : ended === storedEnd
         ? session.endedAt
         : fromInputValue(ended);
   const problem = findTimeProblem({ startedAt, endedAt }, now);
@@ -189,7 +196,7 @@ function EditForm({ session, onDone }: EditFormProps) {
             type="datetime-local"
             value={started}
             max={latest}
-            onChange={(event) => setStarted(event.target.value)}
+            onChange={(event) => setTypedStart(event.target.value)}
             {...props}
           />
         )}
@@ -206,7 +213,7 @@ function EditForm({ session, onDone }: EditFormProps) {
               type="datetime-local"
               value={ended}
               max={latest}
-              onChange={(event) => setEnded(event.target.value)}
+              onChange={(event) => setTypedEnd(event.target.value)}
               {...props}
             />
           )}
@@ -219,7 +226,7 @@ function EditForm({ session, onDone }: EditFormProps) {
             <Box
               component="select"
               value={goalHours}
-              onChange={(event) => setGoalHours(Number(event.target.value))}
+              onChange={(event) => setPickedGoal(Number(event.target.value))}
               {...props}
               sx={{ ...props.sx, appearance: "none", paddingRight: "44px" }}
             >

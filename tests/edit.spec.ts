@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-import { installClock } from "./support/clock";
+import { installClock, patchDates } from "./support/clock";
 import { openAppWith, readSessions, type SeedSession } from "./support/db";
 
 // What the screen says depends on the day and the hour, so both are fixed.
@@ -202,6 +202,79 @@ test("a saved change can be undone to the millisecond", async ({ page }) => {
       id: 1,
       goalHours: 16,
       startedAt: RUNNING.startedAt.toISOString(),
+      endedAt: null,
+    },
+  ]);
+});
+
+test("what another window changed is not written back by fields left alone", async ({
+  page,
+  context,
+}) => {
+  await openEditSheet(page);
+  await expect(startField(page)).toHaveValue("2026-12-27T02:10");
+
+  // The same fast is corrected in a second window while the sheet is open.
+  const other = await context.newPage();
+  await patchDates(other);
+  await other.goto("./");
+  await other.getByRole("button", { name: /^Started: / }).click();
+  await sheet(other).getByLabel("Started").fill("2026-12-26T23:00");
+  await sheet(other).getByRole("button", { name: "Save" }).click();
+  await expect(
+    other.getByRole("button", { name: "Started: Sat 11:00 PM" }),
+  ).toBeVisible();
+  await other.close();
+
+  // The open sheet shows the corrected start, and saving a new goal from it
+  // leaves that start alone.
+  await expect(startField(page)).toHaveValue("2026-12-26T23:00");
+  await expect(sheet(page).getByRole("status")).toHaveText(
+    "Fasting for 14h 22m, 1h 38m to go",
+  );
+  await goalField(page).selectOption("18");
+  await save(page).click();
+
+  await expect(startedRow(page)).toHaveAccessibleName("Started: Sat 11:00 PM");
+  expect(await readSessions(page)).toEqual([
+    {
+      id: 1,
+      goalHours: 18,
+      startedAt: "2026-12-26T22:00:00.000Z",
+      endedAt: null,
+    },
+  ]);
+});
+
+test("a field that was typed in keeps what was typed, whatever changes elsewhere", async ({
+  page,
+  context,
+}) => {
+  await openEditSheet(page);
+  await startField(page).fill("2026-12-27T03:30");
+
+  const other = await context.newPage();
+  await patchDates(other);
+  await other.goto("./");
+  await other.getByRole("button", { name: /^Started: / }).click();
+  await sheet(other).getByLabel("Goal").selectOption("20");
+  await sheet(other).getByRole("button", { name: "Save" }).click();
+  await expect(
+    other.getByRole("button", { name: /^Goal: 20 hours/ }),
+  ).toBeVisible();
+  await other.close();
+
+  // The goal follows the other window, the start stays as typed here.
+  await expect(goalField(page)).toHaveValue("20");
+  await expect(startField(page)).toHaveValue("2026-12-27T03:30");
+  await save(page).click();
+
+  await expect(startedRow(page)).toHaveAccessibleName("Started: Sun 3:30 AM");
+  expect(await readSessions(page)).toEqual([
+    {
+      id: 1,
+      goalHours: 20,
+      startedAt: "2026-12-27T02:30:00.000Z",
       endedAt: null,
     },
   ]);

@@ -15,6 +15,14 @@ import type { Page } from "@playwright/test";
  */
 export async function installClock(page: Page, time?: Date) {
   await page.clock.install(time ? { time } : undefined);
+  await patchDates(page);
+}
+
+/**
+ * The part of installClock that has to be repeated for every further page of
+ * the same browser context. The clock itself is shared between them.
+ */
+export async function patchDates(page: Page) {
   await page.addInitScript(() => {
     Object.defineProperty(Date.prototype, "constructor", {
       configurable: true,
