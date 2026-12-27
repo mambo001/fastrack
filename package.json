@@ -32,7 +32,7 @@
   },
   "scripts": {
     "build": "vite build",
-    "dev": "vite --force",
+    "dev": "vite",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "test": "playwright test",
