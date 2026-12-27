@@ -28,7 +28,7 @@ jobs:
       - run: bun install --frozen-lockfile
       - run: bun run typecheck
       - run: bunx playwright install --with-deps --only-shell chromium
-      # Builds dist/ and runs the browser tests against that exact build.
+      # Unit tests, then a build of dist/ and browser tests against that build.
       - run: bun run test
       - uses: actions/upload-artifact@v7
         if: failure()

@@ -1,0 +1,4 @@
+[test]
+# Unit tests live next to the code; the Playwright specs in tests/ are run by
+# `playwright test`, not by `bun test`.
+root = "src"
