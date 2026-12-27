@@ -4,7 +4,7 @@ import CssBaseline from "@mui/material/CssBaseline";
 import { ThemeProvider } from "@mui/material/styles";
 
 import { FastProvider } from "./context";
-import { History, Settings, Today } from "./pages";
+import { History, Insights, Settings, Today } from "./pages";
 import { Shell } from "./shell";
 import { TapGuard } from "./shell/tap-guard";
 import { ToastProvider } from "./shell/toast";
@@ -18,6 +18,7 @@ export function AppInternal() {
       <Route element={<Shell />}>
         <Route index element={<Today />} />
         <Route path="history" element={<History />} />
+        <Route path="insights" element={<Insights />} />
         <Route path="settings" element={<Settings />} />
         {/* Where the history used to live, so an old shortcut still lands on it. */}
         <Route path="profile/*" element={<Navigate to="/history" replace />} />

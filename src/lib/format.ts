@@ -48,6 +48,11 @@ export function formatMoment(date: Date, now: Date): string {
   return safeFormat(date, daysApart < 7 ? "EEE h:mm a" : "d MMM, h:mm a");
 }
 
+/** The day of the week on its own: "Sat". */
+export function formatWeekday(date: Date): string {
+  return safeFormat(date, "EEE");
+}
+
 /** A day within a known month or year: "Sat 26 Dec". */
 export function formatDay(date: Date): string {
   return safeFormat(date, "EEE d MMM");

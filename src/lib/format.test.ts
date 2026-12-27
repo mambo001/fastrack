@@ -8,6 +8,7 @@ import {
   formatMonth,
   formatSpan,
   formatTime,
+  formatWeekday,
   fromInputValue,
   toInputValue,
 } from "./format";
@@ -125,6 +126,14 @@ describe("dates and times", () => {
     ]) {
       expect(formatted).toBe("unknown time");
     }
+  });
+});
+
+describe("the day of the week", () => {
+  test("is three letters", () => {
+    expect(formatWeekday(new Date(2026, 11, 26, 20, 10))).toBe("Sat");
+    expect(formatWeekday(new Date(2026, 11, 27))).toBe("Sun");
+    expect(formatWeekday(invalid)).toBe("unknown time");
   });
 });
 

@@ -26,7 +26,7 @@ test("the navigation reaches every screen and marks the current one", async ({
   await page.goto("./");
   const nav = page.getByRole("navigation", { name: "Main" });
 
-  for (const tab of ["History", "Settings", "Today"] as const) {
+  for (const tab of ["History", "Insights", "Settings", "Today"] as const) {
     await openTab(page, tab);
     await expect(page.getByRole("heading", { level: 1, name: tab })).toBeVisible();
     await expect(nav.getByRole("link", { name: tab })).toHaveAttribute(

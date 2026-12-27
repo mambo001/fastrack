@@ -8,6 +8,7 @@ import { ToastSlot } from "./toast";
 const TABS: readonly { label: string; to: string; icon: IconName }[] = [
   { label: "Today", to: "/", icon: "today" },
   { label: "History", to: "/history", icon: "history" },
+  { label: "Insights", to: "/insights", icon: "insights" },
   { label: "Settings", to: "/settings", icon: "settings" },
 ];
 
