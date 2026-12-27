@@ -36,7 +36,7 @@ const FastContext = createContext<FastContext>({
     start: null,
     end: null,
     isActive: false,
-    setWindow: (window: FastingWindow) => {},
+    setWindow: () => {},
     startSession: () => {},
     endSession: () => {},
   },
@@ -90,7 +90,7 @@ export function FastProvider(props: PropsWithChildren) {
 
   const startSession = async () => {
     const now = new Date();
-    const id = await db.sessions.add({
+    await db.sessions.add({
       window: String(selectedWindow),
       startedAt: now,
       endedAt: null,
