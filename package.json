@@ -25,7 +25,10 @@
     "@types/react-dom": "^19.2.3",
     "@vitejs/plugin-react": "^5.1.4",
     "typescript": "^5.9.3",
-    "vite": "^7.3.1"
+    "vite": "^7.3.1",
+    "vite-plugin-pwa": "^2.0.0",
+    "workbox-build": "^7.4.1",
+    "workbox-window": "^7.4.1"
   },
   "engines": {
     "node": ">=24.0.0"
@@ -35,8 +38,6 @@
     "dev": "vite",
     "preview": "vite preview",
     "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
-    "test": "playwright test",
-    "deploy:gh-pages": "git subtree push --prefix dist https://github.com/mambo001/fastrack gh-pages",
-    "rebuild:gh-pages": "bun run build && git add . && git commit -m 'rebuild gh pages' && bun run deploy:gh-pages"
+    "test": "playwright test"
   }
 }
