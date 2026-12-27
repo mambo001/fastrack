@@ -54,6 +54,7 @@ export function CrashScreen({ error }: FallbackProps) {
             padding: "10px 12px",
             borderRadius: "12px",
             bgcolor: t.surface,
+            border: `1px solid ${t.cardLine}`,
             fontFamily: "ui-monospace, Menlo, Consolas, monospace",
             fontSize: rem(13),
             lineHeight: rem(18),

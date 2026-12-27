@@ -1,6 +1,6 @@
 import { expect, test, type Page } from "@playwright/test";
 
-const LIGHT_GROUND = "rgb(242, 239, 231)";
+const LIGHT_GROUND = "rgb(255, 255, 255)";
 const DARK_GROUND = "rgb(12, 19, 19)";
 
 const openSettings = async (page: Page) => {
@@ -135,7 +135,7 @@ test.describe("the colour around the app", () => {
 
   for (const picked of [
     { device: "light", theme: "Dark", page: DARK_GROUND, bar: "#0C1313" },
-    { device: "dark", theme: "Light", page: LIGHT_GROUND, bar: "#F2EFE7" },
+    { device: "dark", theme: "Light", page: LIGHT_GROUND, bar: "#FFFFFF" },
   ] as const) {
     test(`is the picked ${picked.theme} before the app has loaded on a ${picked.device} device`, async ({
       page,
@@ -155,14 +155,14 @@ test.describe("the colour around the app", () => {
   test("follows the theme while the app is open", async ({ page }) => {
     await page.emulateMedia({ colorScheme: "light" });
     await openSettings(page);
-    expect(await barColour(page)).toBe("#F2EFE7");
+    expect(await barColour(page)).toBe("#FFFFFF");
 
     await theme(page, "Dark").click();
     await expect.poll(() => barColour(page)).toBe("#0C1313");
     expect(await pageColour(page)).toBe(DARK_GROUND);
 
     await theme(page, "Light").click();
-    await expect.poll(() => barColour(page)).toBe("#F2EFE7");
+    await expect.poll(() => barColour(page)).toBe("#FFFFFF");
     expect(await pageColour(page)).toBe(LIGHT_GROUND);
   });
 });

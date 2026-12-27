@@ -31,13 +31,18 @@ interface CardProps {
   sx?: SxProps<Theme>;
 }
 
-/** A white panel that groups rows or holds one block of content. */
+/** A panel that groups rows or holds one block of content. */
 export function Card({ children, sx }: CardProps) {
   const t = useTokens();
   return (
     <Box
       sx={[
-        { bgcolor: t.surface, borderRadius: "16px", overflow: "hidden" },
+        {
+          bgcolor: t.surface,
+          border: `1px solid ${t.cardLine}`,
+          borderRadius: "16px",
+          overflow: "hidden",
+        },
         ...(Array.isArray(sx) ? sx : [sx]),
       ]}
     >

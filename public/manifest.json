@@ -4,8 +4,8 @@
   "description": "A simple app to track fast sessions",
   "start_url": "./",
   "display": "standalone",
-  "background_color": "#F2EFE7",
-  "theme_color": "#F2EFE7",
+  "background_color": "#FFFFFF",
+  "theme_color": "#FFFFFF",
   "icons": [
     {
       "src": "icon-192.png",
