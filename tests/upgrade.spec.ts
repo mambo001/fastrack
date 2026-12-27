@@ -25,7 +25,7 @@ test("a version 2 database is upgraded without losing a row", async ({
 
   await page.goto("./");
   // The fast that was running is still running.
-  await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Break fast" })).toBeVisible();
 
   const rows = await readSessions(page);
   expect(rows.map((row) => row.goalHours)).toEqual([16, 16, 18, 20]);

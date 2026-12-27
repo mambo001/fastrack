@@ -1,21 +1,12 @@
-import { expect, test, type Locator, type Page } from "@playwright/test";
+import { expect, test, type Page } from "@playwright/test";
 
 import { installClock } from "./support/clock";
 import { finished, openAppWith, readSessions, running } from "./support/db";
 import { openTab } from "./support/nav";
+import { tap } from "./support/tap";
 
 const openHistory = (page: Page) => openTab(page, "History");
 const openToday = (page: Page) => openTab(page, "Today");
-
-/**
- * Presses the middle of an element the way a finger does: without waiting
- * for it to be ready, and whatever state it is in.
- */
-async function tap(page: Page, element: Locator) {
-  const box = await element.boundingBox();
-  if (!box) throw new Error("The element is not on screen.");
-  await page.mouse.click(box.x + box.width / 2, box.y + box.height / 2);
-}
 
 test.describe("deleting a fast", () => {
   test("it stays deleted after leaving the page and after a reload", async ({
@@ -83,14 +74,14 @@ test.describe("deleting a fast", () => {
 
   test("deleting the running fast stops it", async ({ page }) => {
     await openAppWith(page, [running(3)]);
-    await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Break fast" })).toBeVisible();
 
     await openHistory(page);
     await page.locator("tbody tr").first().getByRole("button").click();
     await openToday(page);
 
     await expect(
-      page.getByRole("button", { name: "Start Fasting" }),
+      page.getByRole("button", { name: "Start fast" }),
     ).toBeVisible();
   });
 });
@@ -100,7 +91,7 @@ test.describe("starting and breaking a fast", () => {
     page,
   }) => {
     await page.goto("./");
-    const start = page.getByRole("button", { name: "Start Fasting" });
+    const start = page.getByRole("button", { name: "Start fast" });
     await expect(start).toBeVisible();
 
     // Both clicks arrive before anything is redrawn, so the button cannot
@@ -111,7 +102,7 @@ test.describe("starting and breaking a fast", () => {
       button.click();
     });
 
-    await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Break fast" })).toBeVisible();
     const rows = await readSessions(page);
     expect(rows).toHaveLength(1);
     expect(rows[0]?.endedAt).toBeNull();
@@ -121,13 +112,13 @@ test.describe("starting and breaking a fast", () => {
     await openAppWith(page, [running(5)]);
     const before = await readSessions(page);
 
-    await page.getByRole("button", { name: "Break Fast" }).click();
+    await page.getByRole("button", { name: "Break fast" }).click();
     await expect(
-      page.getByRole("button", { name: "Start Fasting" }),
+      page.getByRole("button", { name: "Start fast" }),
     ).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
 
-    await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
+    await expect(page.getByRole("button", { name: "Break fast" })).toBeVisible();
     expect(await readSessions(page)).toEqual(before);
   });
 });
@@ -150,8 +141,8 @@ test.describe("the second tap of a double tap", () => {
     page,
   }) => {
     await page.goto("./");
-    const start = page.getByRole("button", { name: "Start Fasting" });
-    const stop = page.getByRole("button", { name: "Break Fast" });
+    const start = page.getByRole("button", { name: "Start fast" });
+    const stop = page.getByRole("button", { name: "Break fast" });
     await expect(start).toBeVisible();
     await stopTheClock(page);
 
@@ -160,7 +151,7 @@ test.describe("the second tap of a double tap", () => {
     await tap(page, stop);
     await letItSink(page);
 
-    await expect(page.getByText("Fast ended")).toBeHidden();
+    await expect(page.getByText("Fast ended", { exact: true })).toBeHidden();
     expect((await readSessions(page)).map((row) => row.endedAt)).toEqual([
       null,
     ]);
@@ -168,15 +159,15 @@ test.describe("the second tap of a double tap", () => {
     // A moment later the same button does its job.
     await page.clock.runFor(1000);
     await stop.click();
-    await expect(page.getByText("Fast ended")).toBeVisible();
+    await expect(page.getByText("Fast ended", { exact: true })).toBeVisible();
   });
 
   test("does not start a fast after the first tap broke one", async ({
     page,
   }) => {
     await openAppWith(page, [running(5)]);
-    const start = page.getByRole("button", { name: "Start Fasting" });
-    const stop = page.getByRole("button", { name: "Break Fast" });
+    const start = page.getByRole("button", { name: "Start fast" });
+    const stop = page.getByRole("button", { name: "Break fast" });
     const undo = page.getByRole("button", { name: "Undo" });
     await expect(stop).toBeVisible();
     await stopTheClock(page);
@@ -246,30 +237,30 @@ test("opening the app during a fast never shows the idle screen first", async ({
   });
 
   await openAppWith(page, [running(3)]);
-  await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Break fast" })).toBeVisible();
 
   const seen = await page.evaluate(
     () => (window as unknown as { seenButtons: string[] }).seenButtons,
   );
-  expect(seen).toContain("Break Fast");
-  expect(seen).not.toContain("Start Fasting");
+  expect(seen).toContain("Break fast");
+  expect(seen).not.toContain("Start fast");
 });
 
 test("the chosen goal is remembered after a reload", async ({ page }) => {
   await page.goto("./");
-  await page.getByRole("button", { name: "16", exact: true }).click();
-  await page.getByRole("menuitem", { name: "18", exact: true }).click();
+  await page.getByRole("button", { name: "Goal: 16 hours" }).click();
+  await page.getByRole("radio", { name: /^18 hours/ }).click();
   await expect(
-    page.getByRole("button", { name: "18", exact: true }),
+    page.getByRole("button", { name: "Goal: 18 hours" }),
   ).toBeVisible();
 
   await page.reload();
 
   await expect(
-    page.getByRole("button", { name: "18", exact: true }),
+    page.getByRole("button", { name: "Goal: 18 hours" }),
   ).toBeVisible();
-  await page.getByRole("button", { name: "Start Fasting" }).click();
-  await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
+  await page.getByRole("button", { name: "Start fast" }).click();
+  await expect(page.getByRole("button", { name: "Break fast" })).toBeVisible();
   expect((await readSessions(page))[0]?.goalHours).toBe(18);
 });
 
@@ -287,12 +278,12 @@ test("starting a fast asks the browser to keep the data", async ({ page }) => {
 
   await page.goto("./");
   await expect(
-    page.getByRole("button", { name: "Start Fasting" }),
+    page.getByRole("button", { name: "Start fast" }),
   ).toBeVisible();
   expect(await requests()).toBe(0);
 
-  await page.getByRole("button", { name: "Start Fasting" }).click();
-  await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
+  await page.getByRole("button", { name: "Start fast" }).click();
+  await expect(page.getByRole("button", { name: "Break fast" })).toBeVisible();
   await expect.poll(requests).toBe(1);
 });
 
@@ -312,7 +303,7 @@ test("an undo is still offered after changing screens", async ({ page }) => {
 
 test("an undo that comes too late says so", async ({ page }) => {
   await openAppWith(page, [running(5)]);
-  await page.getByRole("button", { name: "Break Fast" }).click();
+  await page.getByRole("button", { name: "Break fast" }).click();
   await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
 
   // Another fast gets going behind the app's back, as a second tab would do.

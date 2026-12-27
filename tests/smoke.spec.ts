@@ -5,15 +5,15 @@ import { openTab } from "./support/nav";
 test("start a fast, break it, see it in history", async ({ page }) => {
   await page.goto("./");
 
-  await page.getByRole("button", { name: "Start Fasting" }).click();
-  await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
-  await expect(page.getByText(/^Remaining/)).toBeVisible();
+  await page.getByRole("button", { name: "Start fast" }).click();
+  await expect(page.getByRole("button", { name: "Break fast" })).toBeVisible();
+  await expect(page.getByText("Fasting for")).toBeVisible();
 
-  await page.getByRole("button", { name: "Break Fast" }).click();
+  await page.getByRole("button", { name: "Break fast" }).click();
   await expect(
-    page.getByRole("button", { name: "Start Fasting" }),
+    page.getByRole("button", { name: "Start fast" }),
   ).toBeVisible();
-  await expect(page.getByText("Time since last fast")).toBeVisible();
+  await expect(page.getByText("Last fast ended")).toBeVisible();
 
   await openTab(page, "History");
   await expect(page.locator("tbody tr")).toHaveCount(1);
