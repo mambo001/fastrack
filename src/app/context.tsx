@@ -26,6 +26,23 @@ const FastContext = createContext<FastContextValue | null>(null);
 
 const NO_SESSIONS: readonly Session[] = [];
 
+const GOAL_STORAGE_KEY = "fastrack.goalHours";
+
+function isGoalHours(value: number): value is GoalHours {
+  return (GOAL_HOURS as readonly number[]).includes(value);
+}
+
+/** The goal picked last time, or the shortest one on a first visit. */
+function readStoredGoal(): GoalHours {
+  try {
+    const stored = Number(localStorage.getItem(GOAL_STORAGE_KEY));
+    return isGoalHours(stored) ? stored : GOAL_HOURS[0];
+  } catch {
+    // Storage can be unavailable (private mode, blocked cookies).
+    return GOAL_HOURS[0];
+  }
+}
+
 /** The oldest fast without an end time; `sessions` is newest first. */
 function findRunning(sessions: readonly Session[]): Session | null {
   for (let index = sessions.length - 1; index >= 0; index--) {
@@ -41,7 +58,16 @@ export function FastProvider(props: PropsWithChildren) {
     db.sessions.orderBy("startedAt").reverse().toArray(),
   );
   const sessions = stored ?? NO_SESSIONS;
-  const [goalHours, setGoalHours] = useState<GoalHours>(GOAL_HOURS[0]);
+  const [goalHours, setGoalHoursState] = useState<GoalHours>(readStoredGoal);
+
+  const setGoalHours = (hours: GoalHours) => {
+    setGoalHoursState(hours);
+    try {
+      localStorage.setItem(GOAL_STORAGE_KEY, String(hours));
+    } catch {
+      // Not being able to remember the choice is not worth an error.
+    }
+  };
 
   const activeSession = useMemo(() => findRunning(sessions), [sessions]);
 

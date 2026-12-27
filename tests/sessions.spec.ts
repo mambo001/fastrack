@@ -136,3 +136,21 @@ test("opening the app during a fast never shows the idle screen first", async ({
   expect(seen).toContain("Break Fast");
   expect(seen).not.toContain("Start Fasting");
 });
+
+test("the chosen goal is remembered after a reload", async ({ page }) => {
+  await page.goto("./");
+  await page.getByRole("button", { name: "16", exact: true }).click();
+  await page.getByRole("menuitem", { name: "18", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "18", exact: true }),
+  ).toBeVisible();
+
+  await page.reload();
+
+  await expect(
+    page.getByRole("button", { name: "18", exact: true }),
+  ).toBeVisible();
+  await page.getByRole("button", { name: "Start Fasting" }).click();
+  await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
+  expect((await readSessions(page))[0]?.goalHours).toBe(18);
+});
