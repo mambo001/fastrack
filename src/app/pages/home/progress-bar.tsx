@@ -1,4 +1,4 @@
-import { useEffect, useState, useMemo, type ReactNode } from "react";
+import type { ReactNode } from "react";
 import CircularProgress, {
   type CircularProgressProps,
 } from "@mui/material/CircularProgress";
@@ -8,73 +8,39 @@ import Stack from "@mui/material/Stack";
 import { formatDistance } from "date-fns";
 
 import { useFastContext } from "../../context";
-import { goalTime } from "../../../lib/session";
+import { formatDuration, HOUR_MS, useNow } from "../../../lib/time";
 import type { Session } from "../../../types";
-
-function toPercent(timeLeft: number, windowHours: number) {
-  if (windowHours <= 0) return 0;
-  return Math.floor((timeLeft / (windowHours * 3600)) * 100);
-}
-
-function formatDateDistance(date: Date | null) {
-  return date ? formatDistance(new Date(), date) : "";
-}
-
-function useTimeLeft(end: Date | null) {
-  const [timeLeft, setTimeLeft] = useState(() =>
-    end ? (end.getTime() - Date.now()) / 1000 : 0,
-  );
-
-  useEffect(() => {
-    if (!end) {
-      setTimeLeft(0);
-      return;
-    }
-
-    setTimeLeft((end.getTime() - Date.now()) / 1000);
-
-    const timerId = setInterval(() => {
-      const remaining = (end.getTime() - Date.now()) / 1000;
-      setTimeLeft(remaining);
-    }, 1000);
-    return () => clearInterval(timerId);
-  }, [end]);
-
-  return timeLeft;
-}
 
 export function CircularWithValueLabel() {
   const { activeSession, sessions } = useFastContext();
-  const isActive = activeSession !== null;
-  const fastWindow = activeSession?.goalHours ?? 0;
-  const end = useMemo(
-    () => (activeSession ? goalTime(activeSession) : null),
-    [activeSession],
-  );
+  // A running fast counts seconds. The idle label only says things like
+  // "about 3 hours", so it can refresh far less often.
+  const now = useNow(activeSession ? 1000 : 30_000);
 
-  const timeLeft = useTimeLeft(end);
+  if (!activeSession) {
+    return (
+      <CircularProgressWithLabel
+        value={0}
+        label={<ProgressBarInactiveSessionLabel sessions={sessions} now={now} />}
+      />
+    );
+  }
 
-  const hasElapsed = isActive && timeLeft <= 0;
-
-  const progressValue = useMemo(() => {
-    if (!isActive) return 0;
-    if (hasElapsed) return 100;
-    const percent = Math.abs(toPercent(timeLeft, fastWindow) - 100);
-    return Math.min(100, Math.max(0, percent));
-  }, [isActive, timeLeft, fastWindow, hasElapsed]);
+  const goalMs = activeSession.goalHours * HOUR_MS;
+  const remainingMs =
+    activeSession.startedAt.getTime() + goalMs - now.getTime();
+  const hasElapsed = remainingMs <= 0;
+  const remainingPercent =
+    goalMs > 0 ? Math.floor((remainingMs / goalMs) * 100) : 0;
 
   return (
     <CircularProgressWithLabel
-      value={progressValue}
+      value={hasElapsed ? 100 : Math.min(100, Math.max(0, 100 - remainingPercent))}
       label={
-        isActive ? (
-          hasElapsed ? (
-            <Countup elapsed={Math.abs(timeLeft)} />
-          ) : (
-            <Countdown timeLeft={timeLeft} window={fastWindow} />
-          )
+        hasElapsed ? (
+          <Countup elapsedMs={-remainingMs} />
         ) : (
-          <ProgressBarInactiveSessionLabel sessions={sessions} />
+          <Countdown remainingMs={remainingMs} percent={remainingPercent} />
         )
       }
     />
@@ -124,28 +90,24 @@ function CircularProgressWithLabel({
   );
 }
 
-function Countdown({ timeLeft, window }: { timeLeft: number; window: number }) {
-  const hours = Math.floor(timeLeft / 3600);
-  const minutes = Math.floor((timeLeft % 3600) / 60);
-  const seconds = Math.floor(timeLeft % 60);
-  const formattedTimeLeft = `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-
+function Countdown({
+  remainingMs,
+  percent,
+}: {
+  remainingMs: number;
+  percent: number;
+}) {
   return (
     <Stack alignItems={"center"}>
       <Typography variant="body1" sx={{ color: "text.secondary" }}>
-        Remaining ({toPercent(timeLeft, window)}%)
+        Remaining ({percent}%)
       </Typography>
-      <Typography variant="h5">{formattedTimeLeft}</Typography>
+      <Typography variant="h5">{formatDuration(remainingMs)}</Typography>
     </Stack>
   );
 }
 
-function Countup({ elapsed }: { elapsed: number }) {
-  const hours = Math.floor(elapsed / 3600);
-  const minutes = Math.floor((elapsed % 3600) / 60);
-  const seconds = Math.floor(elapsed % 60);
-  const formattedElapsed = `${hours.toString().padStart(2, "0")}:${minutes.toString().padStart(2, "0")}:${seconds.toString().padStart(2, "0")}`;
-
+function Countup({ elapsedMs }: { elapsedMs: number }) {
   return (
     <Stack alignItems={"center"}>
       <Typography variant="body1" sx={{ color: "success.main" }}>
@@ -154,17 +116,30 @@ function Countup({ elapsed }: { elapsed: number }) {
       <Typography variant="body2" sx={{ color: "text.secondary" }}>
         Extra time
       </Typography>
-      <Typography variant="h5">{formattedElapsed}</Typography>
+      <Typography variant="h5">{formatDuration(elapsedMs)}</Typography>
     </Stack>
   );
 }
 
+/** When the most recent fast ended, whatever order they were logged in. */
+function lastEnded(sessions: readonly Session[]): Date | null {
+  let latest: Date | null = null;
+  for (const { endedAt } of sessions) {
+    if (endedAt && (!latest || endedAt > latest)) latest = endedAt;
+  }
+  return latest;
+}
+
 function ProgressBarInactiveSessionLabel({
   sessions,
+  now,
 }: {
   sessions: readonly Session[];
+  now: Date;
 }) {
-  if (sessions.length <= 0) {
+  const endedAt = lastEnded(sessions);
+
+  if (!endedAt) {
     return (
       <Typography
         variant="body1"
@@ -197,7 +172,7 @@ function ProgressBarInactiveSessionLabel({
           textAlign: "center",
         }}
       >
-        {formatDateDistance(sessions[0]?.endedAt ?? null)}
+        {formatDistance(now, endedAt)}
       </Typography>
     </Stack>
   );
