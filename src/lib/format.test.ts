@@ -144,8 +144,24 @@ describe("the value of a date and time field", () => {
     expect(fromInputValue(toInputValue(date))).toEqual(date);
   });
 
+  test("is read as local time, with or without seconds", () => {
+    const date = fromInputValue("2026-06-30T23:59");
+    expect([date.getFullYear(), date.getMonth(), date.getDate()]).toEqual([
+      2026, 5, 30,
+    ]);
+    expect([date.getHours(), date.getMinutes(), date.getSeconds()]).toEqual([
+      23, 59, 0,
+    ]);
+    expect(fromInputValue("2026-06-30T23:59:41")).toEqual(
+      new Date(2026, 5, 30, 23, 59, 41),
+    );
+  });
+
   test("an empty field is an invalid date, and an invalid date an empty field", () => {
     expect(Number.isNaN(fromInputValue("").getTime())).toBe(true);
+    expect(Number.isNaN(fromInputValue("27/12/2026 02:10").getTime())).toBe(
+      true,
+    );
     expect(toInputValue(invalid)).toBe("");
   });
 });

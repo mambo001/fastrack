@@ -71,7 +71,18 @@ export function toInputValue(date: Date): string {
 /**
  * The date a datetime-local field stands for, in the device's own time zone.
  * An empty field gives an invalid date.
+ *
+ * The parts are read one by one. Browsers have not always agreed on whether
+ * a time without a zone is local, and a fast must not move by hours over it.
  */
 export function fromInputValue(value: string): Date {
-  return new Date(value);
+  const parts = /^(\d{4})-(\d{2})-(\d{2})T(\d{2}):(\d{2})(?::(\d{2}))?/.exec(
+    value,
+  );
+  if (!parts) return new Date(Number.NaN);
+  // The seconds are only there when the field was given some.
+  const [year = 0, month = 1, day = 1, hour = 0, minute = 0, second = 0] = parts
+    .slice(1)
+    .map((part) => Number(part ?? 0));
+  return new Date(year, month - 1, day, hour, minute, second);
 }
