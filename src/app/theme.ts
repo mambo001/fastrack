@@ -6,6 +6,8 @@ export interface Tokens {
   ground: string;
   /** Cards, sheets and the navigation bar. */
   surface: string;
+  /** The outline of a card; the card's own colour where that sets it apart. */
+  cardLine: string;
   /** Main text. */
   ink: string;
   /** Labels and other secondary text. */
@@ -22,6 +24,8 @@ export interface Tokens {
   track: string;
   /** A light wash of the accent, behind what is selected. */
   tint: string;
+  /** What a row of choices is set into. */
+  trough: string;
   /** The raised choice in a row of choices. */
   thumb: string;
   /** Destructive actions and what is wrong with a field. */
@@ -56,16 +60,19 @@ function mix(top: string, bottom: string, opacity: number): string {
 }
 
 const light: Tokens = {
-  ground: "#F2EFE7",
+  ground: "#FFFFFF",
   surface: "#FFFFFF",
+  // Cards are as white as the page, so a hairline has to mark them.
+  cardLine: "#E8E6E0",
   ink: "#1D1C1A",
   ink2: "#5B5A55",
   line: "#E8E6E0",
   field: "#8A8880",
   primary: "#006A71",
   onPrimary: "#FFFFFF",
-  track: "#CBDAD4",
+  track: "#E0EDEE",
   tint: "#E0EDEE",
+  trough: "#E0EDEE",
   thumb: "#FFFFFF",
   danger: "#B3403F",
   scrim: "rgba(18, 22, 22, 0.52)",
@@ -82,6 +89,7 @@ const light: Tokens = {
 const dark: Tokens = {
   ground: "#0C1313",
   surface: "#172222",
+  cardLine: "#172222",
   ink: "#E7EDEB",
   ink2: "#A3B1AE",
   line: "#2A3B39",
@@ -90,6 +98,7 @@ const dark: Tokens = {
   onPrimary: "#08211E",
   track: "#23302E",
   tint: "#2D3D3A",
+  trough: "#0C1313",
   thumb: "#2D3D3A",
   danger: "#F0A3A4",
   scrim: "rgba(0, 0, 0, 0.62)",

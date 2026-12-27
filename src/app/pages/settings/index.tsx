@@ -186,7 +186,7 @@ function ThemeChoice({ labelledBy }: { labelledBy: string }) {
         gap: "2px",
         padding: "3px",
         borderRadius: "12px",
-        bgcolor: t.ground,
+        bgcolor: t.trough,
       }}
     >
       {THEMES.map((theme) => {
