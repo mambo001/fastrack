@@ -124,6 +124,30 @@ test.describe("the goal sheet", () => {
     ).toBeVisible();
   });
 
+  test("is still open after a reload, and closes as before", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    await openTab(page, "History");
+    await openTab(page, "Today");
+    await goalRow(page).click();
+    await expect(goalSheet(page)).toBeVisible();
+
+    await page.reload();
+    await expect(goalSheet(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+
+    await expect(goalSheet(page)).toBeHidden();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Today" }),
+    ).toBeVisible();
+    // One step back is the screen before, not the sheet again.
+    await page.goBack();
+    await expect(
+      page.getByRole("heading", { level: 1, name: "History" }),
+    ).toBeVisible();
+  });
+
   test("closes without leaving the app when there is nothing to go back to", async ({
     page,
   }) => {
