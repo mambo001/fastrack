@@ -106,8 +106,6 @@ export function FastingSessionsTable() {
   };
 
   const handleDeleteClick = (id: string) => {
-    const sessionToArchive = sessions.find((session) => session.id === id);
-    console.log({ sessionToArchive });
     db.sessions.update(id, {
       isArchived: true,
     });

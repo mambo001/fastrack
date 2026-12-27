@@ -1,52 +1,26 @@
-import http from 'node:http'
+import { defineConfig, devices } from "@playwright/test";
 
-import type { PlaywrightTestConfig } from '@playwright/test'
+const port = Number(process.env.PORT ?? 4173);
+const baseURL = `http://localhost:${port}/fastrack/`;
 
-const baseURL = process.env.BASE_URL
-
-if (!process.env.PLAYWRIGHT_PORT && !process.env.PORT) {
-  process.env.PLAYWRIGHT_PORT = String(await getFreePort())
-}
-
-const port = process.env.PORT
-  ? Number.parseInt(process.env.PORT, 10)
-  : Number.parseInt(process.env.PLAYWRIGHT_PORT!, 10)
-
-const config: PlaywrightTestConfig = {
-  webServer: baseURL
-    ? undefined
-    : {
-        command: 'pnpm vite --force --host 127.0.0.1',
-        port,
-        reuseExistingServer: true,
-        timeout: 180_000,
-        env: {
-          PORT: String(port),
-        },
-      },
-  projects: [{ name: 'chromium', use: { browserName: 'chromium' } }],
+export default defineConfig({
+  testDir: "tests",
+  forbidOnly: !!process.env.CI,
+  retries: process.env.CI ? 1 : 0,
+  reporter: process.env.CI ? "github" : "list",
   use: {
-    headless: true,
-    baseURL: baseURL ?? `http://localhost:${port}`,
-    screenshot: 'on',
+    ...devices["Pixel 7"],
+    baseURL,
+    // Specs that exercise caching opt back in with
+    // test.use({ serviceWorkers: "allow" }).
+    serviceWorkers: "block",
+    trace: "retain-on-failure",
   },
-}
-
-export default config
-
-function getFreePort(): Promise<number> {
-  return new Promise((resolve, reject) => {
-    const server = http.createServer()
-    server.listen(0, () => {
-      const address = server.address()
-      if (!address || typeof address === 'string') {
-        server.close()
-        reject(new Error('Failed to get port'))
-        return
-      }
-      const freePort = address.port
-      server.close(() => resolve(freePort))
-    })
-    server.on('error', reject)
-  })
-}
+  // Tests run against the production build, the same files that get deployed.
+  webServer: {
+    command: `bun run build && bun run preview --port ${port} --strictPort`,
+    url: baseURL,
+    reuseExistingServer: !process.env.CI,
+    timeout: 120_000,
+  },
+});

@@ -19,7 +19,7 @@
     "react-router": "^7.13.1"
   },
   "devDependencies": {
-    "@playwright/test": "^1.58.2",
+    "@playwright/test": "^1.66.1",
     "@types/node": "^25.3.3",
     "@types/react": "^19.2.14",
     "@types/react-dom": "^19.2.3",
@@ -32,8 +32,9 @@
   },
   "scripts": {
     "build": "vite build",
-    "dev": "vite --force",
+    "dev": "vite",
     "preview": "vite preview",
+    "typecheck": "tsc --noEmit && tsc --noEmit -p tsconfig.node.json",
     "test": "playwright test",
     "deploy:gh-pages": "git subtree push --prefix dist https://github.com/mambo001/fastrack gh-pages",
     "rebuild:gh-pages": "bun run build && git add . && git commit -m 'rebuild gh pages' && bun run deploy:gh-pages"
