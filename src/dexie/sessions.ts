@@ -1,4 +1,5 @@
 import { type BackupSession, planImport } from "../lib/backup";
+import { validateTimes } from "../lib/session";
 import type { Session } from "../types";
 import { db } from "./db";
 
@@ -43,6 +44,35 @@ export function resumeSession(id: number): Promise<boolean> {
   return db.transaction("rw", db.sessions, async () => {
     if (await findRunning()) return false;
     return (await db.sessions.update(id, { endedAt: null })) === 1;
+  });
+}
+
+/** Thrown when a change to a fast cannot be saved; the message is shown as is. */
+export class SessionError extends Error {}
+
+/**
+ * Changes a fast's times or goal, for example to backdate a start that was
+ * logged late. Clearing endedAt makes the fast run again, which is refused
+ * while another fast is running.
+ */
+export function updateSession(
+  id: number,
+  changes: Partial<Omit<Session, "id">>,
+): Promise<void> {
+  return db.transaction("rw", db.sessions, async () => {
+    const current = await db.sessions.get(id);
+    if (!current) throw new SessionError("That fast no longer exists.");
+
+    const next = { ...current, ...changes };
+    const problem = validateTimes(next, new Date());
+    if (problem) throw new SessionError(problem);
+    if (next.endedAt === null) {
+      const running = await findRunning();
+      if (running && running.id !== id) {
+        throw new SessionError("Another fast is already running.");
+      }
+    }
+    await db.sessions.put(next);
   });
 }
 
