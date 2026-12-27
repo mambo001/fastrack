@@ -113,10 +113,8 @@ export const rem = (px: number) => `${px / 16}rem`;
 
 // What the library's own parts (ripples, focus, the sheet and its scrim) pick
 // their colours from.
-const paletteFor = (tokens: Tokens, secondary: string) => ({
+const paletteFor = (tokens: Tokens) => ({
   primary: { main: tokens.primary, contrastText: tokens.onPrimary },
-  // Only the screens from before the redesign still use this one.
-  secondary: { main: secondary },
   error: { main: tokens.danger },
   background: { default: tokens.ground, paper: tokens.surface },
   text: { primary: tokens.ink, secondary: tokens.ink2 },
@@ -125,8 +123,8 @@ const paletteFor = (tokens: Tokens, secondary: string) => ({
 
 export const appTheme = createTheme({
   colorSchemes: {
-    light: { palette: paletteFor(light, "#48A6A7") },
-    dark: { palette: paletteFor(dark, "#5C8374") },
+    light: { palette: paletteFor(light) },
+    dark: { palette: paletteFor(dark) },
   },
   typography: {
     fontFamily: "Roboto, 'Helvetica Neue', Arial, sans-serif",

@@ -25,7 +25,7 @@ export default defineConfig(({ mode }) => ({
           "favicon.svg",
           "*.png",
           "assets/*.{js,css}",
-          "assets/roboto-latin-{300,400,500,700}-normal-*.woff2",
+          "assets/roboto-latin-{400,500,700}-normal-*.woff2",
         ],
         cleanupOutdatedCaches: true,
         importScripts: ["legacy-rescue.js"],
