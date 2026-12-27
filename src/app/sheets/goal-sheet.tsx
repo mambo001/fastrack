@@ -14,7 +14,7 @@ import { GOAL_HOURS, type GoalHours } from "../../types";
 /** Picks the goal the next fast starts with. */
 export function GoalSheet() {
   const { sheet, close } = useSheet();
-  const { activeSession, setGoalHours } = useFastContext();
+  const { isLoading, activeSession, setGoalHours } = useFastContext();
 
   const handlePick = (hours: GoalHours) => {
     setGoalHours(hours);
@@ -23,8 +23,9 @@ export function GoalSheet() {
 
   return (
     <BottomSheet
-      // A running fast has its own goal, which is changed by editing the fast.
-      open={sheet?.kind === "goal" && !activeSession}
+      // A running fast has its own goal, which is changed by editing the
+      // fast. Whether one is running is not known until the fasts are read.
+      open={sheet?.kind === "goal" && !isLoading && !activeSession}
       onClose={close}
       title="Fasting goal"
       hint="When each one ends if you start now."
