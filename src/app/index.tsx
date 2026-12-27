@@ -7,11 +7,10 @@ import { FastProvider } from "./context";
 import { History, Insights, Settings, Today } from "./pages";
 import { Shell } from "./shell";
 import { BrowserColour } from "./shell/browser-colour";
+import { CrashScreen } from "./shell/crash-screen";
 import { TapGuard } from "./shell/tap-guard";
 import { ToastProvider } from "./shell/toast";
 import { appTheme } from "./theme";
-
-const errorBoundaryFallback = <div>Something went wrong</div>;
 
 export function AppInternal() {
   return (
@@ -42,7 +41,7 @@ export function App() {
     >
       <CssBaseline enableColorScheme />
       <BrowserColour />
-      <ErrorBoundary fallback={errorBoundaryFallback}>
+      <ErrorBoundary FallbackComponent={CrashScreen}>
         <TapGuard>
           <ToastProvider>
             <HashRouter>

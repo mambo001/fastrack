@@ -53,3 +53,24 @@ test("an unknown address opens Today", async ({ page }) => {
     page.getByRole("heading", { level: 1, name: "Today" }),
   ).toBeVisible();
 });
+
+test("a screen that fails to draw leaves a way out, not a blank page", async ({
+  page,
+}) => {
+  // Today measures the room for its ring. Without this it cannot draw.
+  await page.addInitScript(() => {
+    delete (window as { ResizeObserver?: unknown }).ResizeObserver;
+  });
+  await page.goto("./");
+
+  const crash = page.getByRole("alert");
+  await expect(
+    crash.getByRole("heading", { name: "Something went wrong" }),
+  ).toBeVisible();
+  // The reason is on screen, where a phone has no console to look in.
+  await expect(crash).toContainText("ResizeObserver");
+
+  const reloaded = page.waitForEvent("load");
+  await crash.getByRole("button", { name: "Reload" }).click();
+  await reloaded;
+});
