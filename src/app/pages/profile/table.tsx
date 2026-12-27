@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -7,7 +7,7 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Paper from "@mui/material/Paper";
 import IconButton from "@mui/material/IconButton";
-import { Button, Snackbar } from "@mui/material";
+import { Button, Snackbar, type SnackbarCloseReason } from "@mui/material";
 import {
   format,
   formatDistanceStrict,
@@ -18,17 +18,17 @@ import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 
 import { useFastContext } from "../../context";
 import type { Session } from "../../../types";
-import { db } from "../../../dexie/db";
+import { deleteSession, restoreSession } from "../../../dexie/sessions";
 
 export const sessionFields = [
   "id",
-  "window",
+  "goalHours",
   "startedAt",
   "endedAt",
 ] as const satisfies ReadonlyArray<keyof Session>;
 
 const renderFormattedDate = (date: Date | null) => {
-  return date ? format(new Date(date), "MMM, dd h:mm aa") : "";
+  return date ? format(date, "MMM, dd h:mm aa") : "";
 };
 
 const camelCaseToTitleCase = (str: string) => {
@@ -38,16 +38,8 @@ const camelCaseToTitleCase = (str: string) => {
 
 export function FastingSessionsTable() {
   const { sessions } = useFastContext();
-  const [isDeletedToastOpen, setIsDeletedToastOpen] = useState(false);
-  const [lastDeletedSession, setLastDeletedSession] = useState<string | null>(
-    null,
-  );
-
-  useEffect(() => {
-    db.sessions
-      .filter((session) => session.isArchived)
-      .modify({ isArchived: false });
-  }, []);
+  // The fast deleted last, kept so Undo can put it back.
+  const [deleted, setDeleted] = useState<Session | null>(null);
 
   const renderTableHeadRows = () => {
     if (sessions.length === 0) return null;
@@ -55,7 +47,7 @@ export function FastingSessionsTable() {
     const [_, ...remainingKeys] = sessionFields;
     return remainingKeys
       .map((key) => {
-        if (key === "window")
+        if (key === "goalHours")
           return (
             <TableCell
               sx={{
@@ -81,19 +73,13 @@ export function FastingSessionsTable() {
       sessions.length > 0 &&
       sessions.map((session) => (
         <TableRow key={session.id}>
-          <TableCell>{session.window}</TableCell>
+          <TableCell>{session.goalHours}</TableCell>
           <TableCell>{renderFormattedDate(session.startedAt)}</TableCell>
           <TableCell>{renderFormattedDate(session.endedAt)}</TableCell>
           <TableCell>
-            {session.startedAt &&
-              session.endedAt === null &&
-              formatDistanceToNowStrict(new Date(session.startedAt))}
-            {session.startedAt && session.endedAt
-              ? formatDistanceStrict(
-                  new Date(session.startedAt),
-                  new Date(session.endedAt),
-                )
-              : ""}
+            {session.endedAt
+              ? formatDistanceStrict(session.startedAt, session.endedAt)
+              : formatDistanceToNowStrict(session.startedAt)}
           </TableCell>
           <TableCell>
             <IconButton onClick={() => handleDeleteClick(session.id)}>
@@ -105,25 +91,24 @@ export function FastingSessionsTable() {
     );
   };
 
-  const handleDeleteClick = (id: string) => {
-    db.sessions.update(id, {
-      isArchived: true,
-    });
-    setLastDeletedSession(id);
-    setIsDeletedToastOpen(true);
+  const handleDeleteClick = async (id: number) => {
+    const session = await deleteSession(id);
+    if (session) setDeleted(session);
   };
 
-  const handleUndoDeleteClick = () => {
-    if (!lastDeletedSession) return;
-    db.sessions.update(lastDeletedSession, {
-      isArchived: false,
-    });
-    setLastDeletedSession(null);
-    setIsDeletedToastOpen(false);
+  const handleUndoDeleteClick = async () => {
+    if (!deleted) return;
+    setDeleted(null);
+    await restoreSession(deleted);
   };
 
-  const handleDeletedToastClose = () => {
-    setIsDeletedToastOpen(false);
+  const handleDeletedToastClose = (
+    _event: unknown,
+    reason?: SnackbarCloseReason,
+  ) => {
+    // A tap somewhere else must not take the Undo away.
+    if (reason === "clickaway") return;
+    setDeleted(null);
   };
 
   return (
@@ -141,10 +126,15 @@ export function FastingSessionsTable() {
         </Table>
       </TableContainer>
       <Snackbar
-        open={isDeletedToastOpen}
+        // A new key restarts the countdown when another fast is deleted
+        // while the toast is still showing.
+        key={deleted?.id}
+        open={deleted !== null}
         autoHideDuration={10_000}
         onClose={handleDeletedToastClose}
-        message={"Session archived"}
+        message={"Session deleted"}
+        // Sits above the bottom navigation instead of on top of it.
+        sx={{ bottom: { xs: 72, sm: 80 } }}
         action={
           <>
             <Button
@@ -158,7 +148,7 @@ export function FastingSessionsTable() {
               size="small"
               aria-label="close"
               color="inherit"
-              onClick={handleDeletedToastClose}
+              onClick={() => setDeleted(null)}
             >
               <CloseOutlinedIcon fontSize="small" />
             </IconButton>

@@ -10,30 +10,27 @@ import {
   Typography,
   Skeleton,
 } from "@mui/material";
-import { addHours, format } from "date-fns";
+import { format } from "date-fns";
 import type { PropsWithChildren } from "react";
 
 import { SplitButton } from "./split-button";
 import { CircularWithValueLabel } from "./progress-bar";
 import { useFastContext } from "../../context";
+import { goalTime } from "../../../lib/session";
 
-function endDateFromWindow(date: Date | null, window: number) {
-  return date && addHours(date, window);
-}
-
-function formatNullableDate(date: Date | null) {
-  return date ? format(date, "E, h:mm a") : "";
+function formatClock(date: Date) {
+  return format(date, "E, h:mm a");
 }
 
 export function Home() {
-  const { currentSession } = useFastContext();
+  const { activeSession, startSession, endSession } = useFastContext();
 
   const handleStartFastingClick = () => {
-    currentSession.startSession();
+    void startSession();
   };
 
   const handleStopFastingClick = () => {
-    currentSession.endSession();
+    void endSession();
   };
 
   return (
@@ -58,14 +55,14 @@ export function Home() {
             <Box>
               <CircularWithValueLabel />
             </Box>
-            {currentSession.isActive && (
+            {activeSession && (
               <Stack direction="row" gap={4} justifyContent="space-around">
                 <Stack>
                   <Typography variant="caption" align="center">
                     Started
                   </Typography>
                   <Typography variant="body2" align="center" fontWeight={500}>
-                    {formatNullableDate(currentSession.start)}
+                    {formatClock(activeSession.startedAt)}
                   </Typography>
                 </Stack>
                 <Stack>
@@ -73,12 +70,7 @@ export function Home() {
                     Goal
                   </Typography>
                   <Typography variant="body2" align="center" fontWeight={500}>
-                    {formatNullableDate(
-                      endDateFromWindow(
-                        currentSession.start,
-                        currentSession.window,
-                      ),
-                    )}
+                    {formatClock(goalTime(activeSession))}
                   </Typography>
                 </Stack>
               </Stack>
@@ -86,7 +78,7 @@ export function Home() {
           </Stack>
         </CardContent>
         <CardActions sx={{ py: 4, justifyContent: "center" }}>
-          {!currentSession.isActive ? (
+          {!activeSession ? (
             <Button variant="contained" onClick={handleStartFastingClick}>
               Start Fasting
             </Button>

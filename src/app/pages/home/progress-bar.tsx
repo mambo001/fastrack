@@ -8,6 +8,7 @@ import Stack from "@mui/material/Stack";
 import { formatDistance } from "date-fns";
 
 import { useFastContext } from "../../context";
+import { goalTime } from "../../../lib/session";
 import type { Session } from "../../../types";
 
 function toPercent(timeLeft: number, windowHours: number) {
@@ -43,8 +44,13 @@ function useTimeLeft(end: Date | null) {
 }
 
 export function CircularWithValueLabel() {
-  const { currentSession, sessions } = useFastContext();
-  const { end, window: fastWindow, isActive } = currentSession;
+  const { activeSession, sessions } = useFastContext();
+  const isActive = activeSession !== null;
+  const fastWindow = activeSession?.goalHours ?? 0;
+  const end = useMemo(
+    () => (activeSession ? goalTime(activeSession) : null),
+    [activeSession],
+  );
 
   const timeLeft = useTimeLeft(end);
 
@@ -191,7 +197,7 @@ function ProgressBarInactiveSessionLabel({
           textAlign: "center",
         }}
       >
-        {formatDateDistance(sessions[sessions.length - 1]?.endedAt ?? null)}
+        {formatDateDistance(sessions[0]?.endedAt ?? null)}
       </Typography>
     </Stack>
   );

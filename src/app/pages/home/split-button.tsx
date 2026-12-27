@@ -9,23 +9,25 @@ import Popper from "@mui/material/Popper";
 import MenuItem from "@mui/material/MenuItem";
 import MenuList from "@mui/material/MenuList";
 
-import { FastingWindow } from "../../../types";
+import { GOAL_HOURS } from "../../../types";
 import { useFastContext } from "../../context";
 
-const options = [...FastingWindow.literals];
+const options = [...GOAL_HOURS];
 
 export function SplitButton() {
-  const { currentSession } = useFastContext();
-  const { window, isActive, setWindow } = currentSession;
+  const { goalHours, setGoalHours, activeSession } = useFastContext();
+  // While a fast is running the picker shows that fast's goal.
+  const shownGoal = activeSession?.goalHours ?? goalHours;
   const [open, setOpen] = useState(false);
   const anchorRef = useRef<HTMLDivElement>(null);
-  const selectedIndex = options.indexOf(window);
+  const selectedIndex = options.findIndex((option) => option === shownGoal);
 
   const handleMenuItemClick = (
     _: MouseEvent<HTMLLIElement, globalThis.MouseEvent>,
     index: number,
   ) => {
-    setWindow(options[index] as FastingWindow);
+    const picked = options[index];
+    if (picked !== undefined) setGoalHours(picked);
     setOpen(false);
   };
 
@@ -47,12 +49,12 @@ export function SplitButton() {
   return (
     <Fragment>
       <ButtonGroup
-        disabled={isActive}
+        disabled={activeSession !== null}
         variant="outlined"
         ref={anchorRef}
         aria-label="Button group with a nested menu"
       >
-        <Button onClick={handleToggle}>{options[selectedIndex]}</Button>
+        <Button onClick={handleToggle}>{shownGoal}</Button>
         <Button
           size="small"
           aria-controls={open ? "split-button-menu" : undefined}

@@ -1,13 +1,12 @@
-import { Schema } from "effect";
+/** Fasting goals offered in the picker, in hours. */
+export const GOAL_HOURS = [16, 18, 20, 24, 36, 48, 72] as const;
+export type GoalHours = (typeof GOAL_HOURS)[number];
 
-export const FastingWindow = Schema.Literal(16, 18, 20, 24, 36, 48, 72);
-export type FastingWindow = typeof FastingWindow.Type;
-
-export const Session = Schema.Struct({
-  id: Schema.String,
-  window: Schema.String,
-  startedAt: Schema.NullOr(Schema.Date),
-  endedAt: Schema.NullOr(Schema.Date),
-  isArchived: Schema.Boolean,
-});
-export type Session = Schema.Schema.Type<typeof Session>;
+export interface Session {
+  id: number;
+  /** How long the fast aims to last, in hours. */
+  goalHours: number;
+  startedAt: Date;
+  /** null while the fast is still running. */
+  endedAt: Date | null;
+}

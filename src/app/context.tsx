@@ -5,115 +5,62 @@ import {
   useState,
   type PropsWithChildren,
 } from "react";
-import { addMilliseconds } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
 
-import { FastingWindow, type Session } from "../types";
+import { GOAL_HOURS, type GoalHours, type Session } from "../types";
 import { db } from "../dexie/db";
-import { HOUR_IN_MS } from "./constants";
 
-interface FastSession {
-  id: string;
-  window: FastingWindow;
-  start: Date | null;
-  end: Date | null;
-  isActive: boolean;
-  setWindow: (window: FastingWindow) => void;
-  startSession: () => void;
-  endSession: () => void;
-}
-
-interface FastContext {
-  currentSession: FastSession;
+interface FastContextValue {
+  /** Every stored fast, newest first. */
   sessions: readonly Session[];
+  /** The fast that is running now, if any. */
+  activeSession: Session | null;
+  /** The goal the next fast will start with. */
+  goalHours: GoalHours;
+  setGoalHours: (hours: GoalHours) => void;
+  startSession: () => Promise<void>;
+  endSession: () => Promise<void>;
 }
 
-const FastContext = createContext<FastContext>({
-  sessions: [],
-  currentSession: {
-    id: "0",
-    window: FastingWindow.literals[0],
-    start: null,
-    end: null,
-    isActive: false,
-    setWindow: () => {},
-    startSession: () => {},
-    endSession: () => {},
-  },
-});
+const FastContext = createContext<FastContextValue | null>(null);
+
+const NO_SESSIONS: readonly Session[] = [];
+
+/** The oldest fast without an end time; `sessions` is newest first. */
+function findRunning(sessions: readonly Session[]): Session | null {
+  for (let index = sessions.length - 1; index >= 0; index--) {
+    const session = sessions[index];
+    if (session && session.endedAt === null) return session;
+  }
+  return null;
+}
 
 export function FastProvider(props: PropsWithChildren) {
   const sessions =
-    useLiveQuery(() =>
-      db.sessions.filter((session) => session.isArchived === false).toArray(),
-    ) || [];
-  const lastActiveSession = useLiveQuery(() =>
-    db.sessions.filter((session) => session.endedAt === null).first(),
-  );
+    useLiveQuery(() => db.sessions.orderBy("startedAt").reverse().toArray()) ??
+    NO_SESSIONS;
+  const [goalHours, setGoalHours] = useState<GoalHours>(GOAL_HOURS[0]);
 
-  const [selectedWindow, setSelectedWindow] = useState<FastingWindow>(
-    FastingWindow.literals[0],
-  );
-
-  const currentSession = useMemo(() => {
-    if (!lastActiveSession?.startedAt || lastActiveSession.endedAt) {
-      return {
-        id: "0",
-        window: selectedWindow,
-        start: null,
-        end: null,
-        isActive: false,
-      };
-    }
-
-    const parsedWindow = Number(lastActiveSession.window);
-    const window = (
-      Number.isFinite(parsedWindow) && parsedWindow > 0
-        ? parsedWindow
-        : selectedWindow
-    ) as FastingWindow;
-    const start = new Date(lastActiveSession.startedAt);
-    const end = addMilliseconds(start, window * HOUR_IN_MS);
-
-    return {
-      id: lastActiveSession.id,
-      window,
-      start,
-      end,
-      isActive: true,
-    };
-  }, [lastActiveSession, selectedWindow]);
-
-  const handleSetWindow = (window: FastingWindow) => {
-    setSelectedWindow(window);
-  };
+  const activeSession = useMemo(() => findRunning(sessions), [sessions]);
 
   const startSession = async () => {
-    const now = new Date();
-    await db.sessions.add({
-      window: String(selectedWindow),
-      startedAt: now,
-      endedAt: null,
-      isArchived: false,
-    });
+    await db.sessions.add({ goalHours, startedAt: new Date(), endedAt: null });
   };
 
   const endSession = async () => {
-    await db.sessions.update(currentSession.id, {
-      endedAt: new Date(),
-    });
+    if (!activeSession) return;
+    await db.sessions.update(activeSession.id, { endedAt: new Date() });
   };
 
   return (
     <FastContext.Provider
       value={{
         sessions,
-        currentSession: {
-          ...currentSession,
-          setWindow: handleSetWindow,
-          startSession,
-          endSession,
-        },
+        activeSession,
+        goalHours,
+        setGoalHours,
+        startSession,
+        endSession,
       }}
     >
       {props.children}
