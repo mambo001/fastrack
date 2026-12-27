@@ -2,7 +2,7 @@ import List from "@mui/material/List";
 import ListItem from "@mui/material/ListItem";
 import ListItemText from "@mui/material/ListItemText";
 
-import { SettingsThemeSplitButton } from "./theme-spllit-button";
+import { SettingsThemeSplitButton } from "./theme-split-button";
 
 export function SettingsList() {
   return (
