@@ -1,33 +1,28 @@
-import { HashRouter, Outlet, Route, Routes } from "react-router";
+import { HashRouter, Navigate, Route, Routes } from "react-router";
 import { ErrorBoundary } from "react-error-boundary";
-import Box from "@mui/material/Box";
-import { ThemeProvider } from "@mui/material";
+import CssBaseline from "@mui/material/CssBaseline";
+import { ThemeProvider } from "@mui/material/styles";
 
-import { BottomNavigation } from "./components";
-import { AppBar } from "./nav";
-import { Home, Profile, Settings } from "./pages";
 import { FastProvider } from "./context";
+import { History, Insights, Settings, Today } from "./pages";
+import { Shell } from "./shell";
+import { BrowserColour } from "./shell/browser-colour";
+import { CrashScreen } from "./shell/crash-screen";
+import { TapGuard } from "./shell/tap-guard";
+import { ToastProvider } from "./shell/toast";
 import { appTheme } from "./theme";
-
-const errorBoundaryFallback = <div>Something went wrong</div>;
-
-function AppLayout() {
-  return (
-    <Box sx={{ minHeight: "100svh", display: "flex", flexDirection: "column" }}>
-      <AppBar />
-      <Outlet />
-      <BottomNavigation />
-    </Box>
-  );
-}
 
 export function AppInternal() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
-        <Route index element={<Home />} />
-        <Route path="/profile/:profileId" element={<Profile />} />
-        <Route path="/settings/" element={<Settings />} />
+      <Route element={<Shell />}>
+        <Route index element={<Today />} />
+        <Route path="history" element={<History />} />
+        <Route path="insights" element={<Insights />} />
+        <Route path="settings" element={<Settings />} />
+        {/* Where the history used to live, so an old shortcut still lands on it. */}
+        <Route path="profile/*" element={<Navigate to="/history" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
   );
@@ -35,13 +30,27 @@ export function AppInternal() {
 
 export function App() {
   return (
-    <ThemeProvider theme={appTheme}>
-      <ErrorBoundary fallback={errorBoundaryFallback}>
-        <HashRouter>
-          <FastProvider>
-            <AppInternal />
-          </FastProvider>
-        </HashRouter>
+    // noSsr: the chosen scheme is known on the first render, so the app never
+    // flashes the other one.
+    <ThemeProvider
+      theme={appTheme}
+      defaultMode="system"
+      // Named here because index.html reads the same key before the app loads.
+      modeStorageKey="mui-mode"
+      noSsr
+    >
+      <CssBaseline enableColorScheme />
+      <BrowserColour />
+      <ErrorBoundary FallbackComponent={CrashScreen}>
+        <TapGuard>
+          <ToastProvider>
+            <HashRouter>
+              <FastProvider>
+                <AppInternal />
+              </FastProvider>
+            </HashRouter>
+          </ToastProvider>
+        </TapGuard>
       </ErrorBoundary>
     </ThemeProvider>
   );

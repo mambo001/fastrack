@@ -2,6 +2,8 @@ import { expect, test } from "@playwright/test";
 
 import { HOUR, readSessions } from "./support/db";
 import { type LegacySession, seedLegacyDatabase } from "./support/legacy-db";
+import { historyRows } from "./support/history";
+import { openTab } from "./support/nav";
 
 test("a version 2 database is upgraded without losing a row", async ({
   page,
@@ -24,7 +26,7 @@ test("a version 2 database is upgraded without losing a row", async ({
 
   await page.goto("./");
   // The fast that was running is still running.
-  await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
+  await expect(page.getByRole("button", { name: "Break fast" })).toBeVisible();
 
   const rows = await readSessions(page);
   expect(rows.map((row) => row.goalHours)).toEqual([16, 16, 18, 20]);
@@ -40,6 +42,6 @@ test("a version 2 database is upgraded without losing a row", async ({
   }
 
   // The rows the old app had hidden are listed again rather than lost.
-  await page.getByRole("button", { name: "Me", exact: true }).click();
-  await expect(page.locator("tbody tr")).toHaveCount(4);
+  await openTab(page, "History");
+  await expect(historyRows(page)).toHaveCount(4);
 });

@@ -7,7 +7,6 @@
     "@emotion/react": "^11.14.0",
     "@emotion/styled": "^11.14.1",
     "@fontsource/roboto": "^5.2.10",
-    "@mui/icons-material": "^7.3.8",
     "@mui/material": "^7.3.8",
     "date-fns": "^4.1.0",
     "dexie": "^4.3.0",

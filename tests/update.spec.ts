@@ -40,7 +40,7 @@ test("an install stuck on the old service worker repairs itself and keeps its da
   await page.reload();
 
   // The fast that was running is still there, so the stored data survived.
-  await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible({
+  await expect(page.getByRole("button", { name: "Break fast" })).toBeVisible({
     timeout: 20_000,
   });
   expect(await page.evaluate(() => caches.has("fastrack-v1"))).toBe(false);
@@ -52,7 +52,7 @@ test("the app opens with no network after one visit", async ({
 }) => {
   await page.goto(server.url);
   await expect(
-    page.getByRole("button", { name: "Start Fasting" }),
+    page.getByRole("button", { name: "Start fast" }),
   ).toBeVisible();
   await page.evaluate(serviceWorkerReady);
 
@@ -60,7 +60,7 @@ test("the app opens with no network after one visit", async ({
   await page.reload();
 
   await expect(
-    page.getByRole("button", { name: "Start Fasting" }),
+    page.getByRole("button", { name: "Start fast" }),
   ).toBeVisible();
 });
 
@@ -70,7 +70,7 @@ test("a later deploy replaces the running version without a manual refresh", asy
 }) => {
   await page.goto(server.url);
   await expect(
-    page.getByRole("button", { name: "Start Fasting" }),
+    page.getByRole("button", { name: "Start fast" }),
   ).toBeVisible();
   await page.evaluate(serviceWorkerReady);
 
@@ -84,6 +84,6 @@ test("a later deploy replaces the running version without a manual refresh", asy
     { timeout: 20_000 },
   );
   await expect(
-    page.getByRole("button", { name: "Start Fasting" }),
+    page.getByRole("button", { name: "Start fast" }),
   ).toBeVisible();
 });

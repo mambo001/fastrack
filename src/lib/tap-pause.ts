@@ -4,13 +4,9 @@ import { useCallback, useEffect, useRef, useState } from "react";
 const PAUSE_MS = 700;
 
 /**
- * Keeps the second tap of an accidental double tap from doing anything.
- *
- * A tap can change what is under the finger: Start turns into Break, the
- * next row moves up into the place of a deleted one, a toast slides in. The
- * second tap then acts on something the person never saw. Call `pauseTaps`
- * in the handler of such a tap, and disable every control that can end up in
- * its place while `tapsPaused` is true.
+ * A switch that turns itself off again: `pauseTaps` sets `tapsPaused` for
+ * long enough to outlast the second tap of an accidental double tap. What is
+ * done with it is up to the caller; see TapGuard.
  */
 export function useTapPause(): readonly [
   tapsPaused: boolean,
