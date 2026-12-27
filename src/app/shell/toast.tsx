@@ -114,6 +114,10 @@ export function ToastProvider({ children }: PropsWithChildren) {
                 top: "auto",
                 transform: "none",
                 display: "block",
+                // Above the screen it belongs to and under any sheet. The
+                // library would put it on top of everything, where its Undo
+                // could be tapped through a sheet that has opened since.
+                zIndex: 1,
               }}
             >
               <div

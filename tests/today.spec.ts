@@ -240,3 +240,64 @@ for (const size of [
     });
   });
 }
+
+test.describe("a toast that is still up when a sheet opens", () => {
+  /** What is on top at a point of the screen: the toast, a sheet, or the page. */
+  const onTopAt = (page: Page, x: number, y: number) =>
+    page.evaluate(
+      ([left, top]) => {
+        const element = document.elementFromPoint(left ?? 0, top ?? 0);
+        if (element?.closest('[role="status"]')) return "toast";
+        if (element?.closest(".MuiModal-root")) return "sheet";
+        return "page";
+      },
+      [x, y],
+    );
+  const middle = (box: { x: number; y: number; width: number; height: number }) =>
+    [box.x + box.width / 2, box.y + box.height / 2] as const;
+
+  test("the Undo of an ended fast cannot be tapped through the goal sheet", async ({
+    page,
+  }) => {
+    await openAppWith(page, [running(5)]);
+    await page.getByRole("button", { name: "Break fast" }).click();
+    const undo = page.getByRole("button", { name: "Undo" });
+    await expect(undo).toBeVisible();
+    const [x, y] = middle((await undo.boundingBox())!);
+
+    await goalRow(page).click();
+    await expect(goalSheet(page)).toBeVisible();
+    // Past the moment in which every tap is held back anyway.
+    await page.waitForTimeout(800);
+
+    expect(await onTopAt(page, x, y)).toBe("sheet");
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(300);
+    // Whatever that tap picked or closed, the fast stays ended.
+    expect((await readSessions(page))[0]?.endedAt).not.toBeNull();
+    await expect(page.getByRole("button", { name: "Break fast" })).toBeHidden();
+  });
+
+  test("the Undo of a saved change cannot be tapped through the edit sheet", async ({
+    page,
+  }) => {
+    await openAppWith(page, [running(5, 16)]);
+    const started = page.getByRole("button", { name: /^Started: / });
+    const sheet = page.getByRole("dialog", { name: "Edit fast" });
+    await started.click();
+    await sheet.getByLabel("Goal").selectOption("18");
+    await sheet.getByRole("button", { name: "Save" }).click();
+    const undo = page.getByRole("button", { name: "Undo" });
+    await expect(undo).toBeVisible();
+    const [x, y] = middle((await undo.boundingBox())!);
+
+    await started.click();
+    await expect(sheet).toBeVisible();
+    await page.waitForTimeout(800);
+
+    expect(await onTopAt(page, x, y)).toBe("sheet");
+    await page.mouse.click(x, y);
+    await page.waitForTimeout(300);
+    expect((await readSessions(page))[0]?.goalHours).toBe(18);
+  });
+});
