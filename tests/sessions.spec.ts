@@ -111,3 +111,28 @@ test.describe("starting and breaking a fast", () => {
     expect(await readSessions(page)).toEqual(before);
   });
 });
+
+test("opening the app during a fast never shows the idle screen first", async ({
+  page,
+}) => {
+  // Records every button label that is ever rendered, however briefly.
+  await page.addInitScript(() => {
+    const seen: string[] = [];
+    (window as unknown as { seenButtons: string[] }).seenButtons = seen;
+    new MutationObserver(() => {
+      for (const button of document.querySelectorAll("button")) {
+        const label = button.textContent?.trim() ?? "";
+        if (label && !seen.includes(label)) seen.push(label);
+      }
+    }).observe(document, { childList: true, subtree: true });
+  });
+
+  await openAppWith(page, [running(3)]);
+  await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
+
+  const seen = await page.evaluate(
+    () => (window as unknown as { seenButtons: string[] }).seenButtons,
+  );
+  expect(seen).toContain("Break Fast");
+  expect(seen).not.toContain("Start Fasting");
+});

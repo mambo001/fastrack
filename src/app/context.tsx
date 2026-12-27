@@ -11,6 +11,8 @@ import { GOAL_HOURS, type GoalHours, type Session } from "../types";
 import { db } from "../dexie/db";
 
 interface FastContextValue {
+  /** True until the stored fasts have been read for the first time. */
+  isLoading: boolean;
   /** Every stored fast, newest first. */
   sessions: readonly Session[];
   /** The fast that is running now, if any. */
@@ -34,9 +36,11 @@ function findRunning(sessions: readonly Session[]): Session | null {
 }
 
 export function FastProvider(props: PropsWithChildren) {
-  const sessions =
-    useLiveQuery(() => db.sessions.orderBy("startedAt").reverse().toArray()) ??
-    NO_SESSIONS;
+  // undefined until the first read from IndexedDB has finished.
+  const stored = useLiveQuery(() =>
+    db.sessions.orderBy("startedAt").reverse().toArray(),
+  );
+  const sessions = stored ?? NO_SESSIONS;
   const [goalHours, setGoalHours] = useState<GoalHours>(GOAL_HOURS[0]);
 
   const activeSession = useMemo(() => findRunning(sessions), [sessions]);
@@ -44,6 +48,7 @@ export function FastProvider(props: PropsWithChildren) {
   return (
     <FastContext.Provider
       value={{
+        isLoading: stored === undefined,
         sessions,
         activeSession,
         goalHours,

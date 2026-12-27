@@ -30,7 +30,7 @@ function formatClock(date: Date) {
 }
 
 export function Home() {
-  const { activeSession, goalHours } = useFastContext();
+  const { isLoading, activeSession, goalHours } = useFastContext();
   // The fast that was just ended, kept so Undo can carry it on.
   const [endedId, setEndedId] = useState<number | null>(null);
 
@@ -60,6 +60,10 @@ export function Home() {
     if (reason === "clickaway") return;
     setEndedId(null);
   };
+
+  // Until the stored fasts are known there is no telling whether one is
+  // running, so show neither Start nor Break.
+  if (isLoading) return <HomeSkeleton />;
 
   return (
     <HomeLayout>
