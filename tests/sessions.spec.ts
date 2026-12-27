@@ -134,9 +134,9 @@ test.describe("starting and breaking a fast", () => {
 
 test.describe("the second tap of a double tap", () => {
   // What is under the finger can change between the two taps: Start turns
-  // into Break, the next row moves up, a toast slides in. The app ignores
-  // taps on those for a moment. Time is stopped here, so that moment lasts
-  // until the test moves the clock on.
+  // into Break, the next row moves up, a toast slides in. For a moment after
+  // such a change the app takes no taps at all. Time is stopped here, so that
+  // moment lasts until the test moves the clock on.
   const stopTheClock = (page: Page) =>
     page.clock.pauseAt(new Date(Date.now() + 60_000));
   // Long enough for a tap that did get through to have reached the database.
@@ -156,7 +156,7 @@ test.describe("the second tap of a double tap", () => {
     await stopTheClock(page);
 
     await start.click();
-    await expect(stop).toBeDisabled();
+    await expect(stop).toBeVisible();
     await tap(page, stop);
     await letItSink(page);
 
@@ -165,8 +165,10 @@ test.describe("the second tap of a double tap", () => {
       null,
     ]);
 
+    // A moment later the same button does its job.
     await page.clock.runFor(1000);
-    await expect(stop).toBeEnabled();
+    await stop.click();
+    await expect(page.getByText("Fast ended")).toBeVisible();
   });
 
   test("does not start a fast after the first tap broke one", async ({
@@ -180,7 +182,7 @@ test.describe("the second tap of a double tap", () => {
     await stopTheClock(page);
 
     await stop.click();
-    await expect(start).toBeDisabled();
+    await expect(start).toBeVisible();
     await tap(page, start);
     await letItSink(page);
 
@@ -188,14 +190,16 @@ test.describe("the second tap of a double tap", () => {
     // A fast started by accident would also have taken the undo away.
     await expect(undo).toBeVisible();
 
-    await page.clock.runFor(1000);
-    await expect(start).toBeEnabled();
-
     // Undo swaps the button back, so the same applies again.
-    await undo.click();
-    await expect(stop).toBeDisabled();
     await page.clock.runFor(1000);
-    await expect(stop).toBeEnabled();
+    await undo.click();
+    await expect(stop).toBeVisible();
+    await tap(page, stop);
+    await letItSink(page);
+
+    expect((await readSessions(page)).map((row) => row.endedAt)).toEqual([
+      null,
+    ]);
   });
 
   test("does not delete the fast that moved up under the finger", async ({
@@ -210,10 +214,9 @@ test.describe("the second tap of a double tap", () => {
 
     await rows.first().getByRole("button").click();
     await expect(rows).toHaveCount(1);
-    await expect(rows.first().getByRole("button")).toBeDisabled();
     await tap(page, rows.first().getByRole("button"));
     // Nor may it land on the toast and throw the undo away.
-    await expect(undo).toBeDisabled();
+    await expect(undo).toBeVisible();
     await tap(page, page.getByRole("button", { name: "close" }));
     await letItSink(page);
 
@@ -222,7 +225,6 @@ test.describe("the second tap of a double tap", () => {
     await expect(undo).toBeVisible();
 
     await page.clock.runFor(1000);
-    await expect(rows.first().getByRole("button")).toBeEnabled();
     await undo.click();
     await expect(rows).toHaveCount(2);
   });

@@ -6,6 +6,7 @@ import { ThemeProvider } from "@mui/material/styles";
 import { FastProvider } from "./context";
 import { Home, Profile, Settings } from "./pages";
 import { Shell } from "./shell";
+import { TapGuard } from "./shell/tap-guard";
 import { appTheme } from "./theme";
 
 const errorBoundaryFallback = <div>Something went wrong</div>;
@@ -32,11 +33,13 @@ export function App() {
     <ThemeProvider theme={appTheme} defaultMode="system" noSsr>
       <CssBaseline enableColorScheme />
       <ErrorBoundary fallback={errorBoundaryFallback}>
-        <HashRouter>
-          <FastProvider>
-            <AppInternal />
-          </FastProvider>
-        </HashRouter>
+        <TapGuard>
+          <HashRouter>
+            <FastProvider>
+              <AppInternal />
+            </FastProvider>
+          </HashRouter>
+        </TapGuard>
       </ErrorBoundary>
     </ThemeProvider>
   );

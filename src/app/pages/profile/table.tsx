@@ -19,7 +19,7 @@ import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 import { useFastContext } from "../../context";
 import type { Session } from "../../../types";
 import { deleteSession, restoreSession } from "../../../dexie/sessions";
-import { useTapPause } from "../../../lib/tap-pause";
+import { usePauseTaps } from "../../shell/tap-guard";
 
 export const sessionFields = [
   "id",
@@ -42,9 +42,8 @@ export function FastingSessionsTable() {
   // The fast deleted last, kept so Undo can put it back.
   const [deleted, setDeleted] = useState<Session | null>(null);
   // Deleting moves the next row up and brings in the toast, and Undo moves
-  // the rows back down, so both pause taps on the delete buttons and on the
-  // toast.
-  const [tapsPaused, pauseTaps] = useTapPause();
+  // the rows back down.
+  const pauseTaps = usePauseTaps();
 
   const renderTableHeadRows = () => {
     if (sessions.length === 0) return null;
@@ -87,10 +86,7 @@ export function FastingSessionsTable() {
               : formatDistanceToNowStrict(session.startedAt)}
           </TableCell>
           <TableCell>
-            <IconButton
-              disabled={tapsPaused}
-              onClick={() => handleDeleteClick(session.id)}
-            >
+            <IconButton onClick={() => handleDeleteClick(session.id)}>
               <DeleteOutlineOutlinedIcon />
             </IconButton>
           </TableCell>
@@ -150,10 +146,6 @@ export function FastingSessionsTable() {
             <Button
               color="secondary"
               size="small"
-              disabled={tapsPaused}
-              // The usual grey for a disabled button cannot be read on the
-              // dark toast, and Undo must not look as if it were missing.
-              sx={{ "&.Mui-disabled": { color: "secondary.main" } }}
               onClick={handleUndoDeleteClick}
             >
               UNDO
@@ -162,8 +154,6 @@ export function FastingSessionsTable() {
               size="small"
               aria-label="close"
               color="inherit"
-              disabled={tapsPaused}
-              sx={{ "&.Mui-disabled": { color: "inherit" } }}
               onClick={() => setDeleted(null)}
             >
               <CloseOutlinedIcon fontSize="small" />

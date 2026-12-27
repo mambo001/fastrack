@@ -18,8 +18,8 @@ import { SplitButton } from "./split-button";
 import { CircularWithValueLabel } from "./progress-bar";
 import { useFastContext } from "../../context";
 import { Page } from "../../shell/page";
+import { usePauseTaps } from "../../shell/tap-guard";
 import { goalTime } from "../../../lib/session";
-import { useTapPause } from "../../../lib/tap-pause";
 import {
   endSession,
   resumeSession,
@@ -34,9 +34,8 @@ export function Home() {
   const { isLoading, activeSession, goalHours } = useFastContext();
   // The fast that was just ended, kept so Undo can carry it on.
   const [endedId, setEndedId] = useState<number | null>(null);
-  // Start, Break and the toast's Undo take each other's place, so each of
-  // them pauses taps on all three.
-  const [tapsPaused, pauseTaps] = useTapPause();
+  // Start, Break and the toast's Undo take each other's place.
+  const pauseTaps = usePauseTaps();
 
   const handleStartFastingClick = () => {
     pauseTaps();
@@ -118,18 +117,13 @@ export function Home() {
         </CardContent>
         <CardActions sx={{ py: 4, justifyContent: "center" }}>
           {!activeSession ? (
-            <Button
-              variant="contained"
-              disabled={tapsPaused}
-              onClick={handleStartFastingClick}
-            >
+            <Button variant="contained" onClick={handleStartFastingClick}>
               Start Fasting
             </Button>
           ) : (
             <Button
               variant="outlined"
               color="secondary"
-              disabled={tapsPaused}
               onClick={handleStopFastingClick}
             >
               Break Fast
@@ -145,15 +139,7 @@ export function Home() {
         // Sits above the bottom navigation instead of on top of it.
         sx={{ bottom: { xs: 88, sm: 96 } }}
         action={
-          <Button
-            color="secondary"
-            size="small"
-            disabled={tapsPaused}
-            // The usual grey for a disabled button cannot be read on the
-            // dark toast, and Undo must not look as if it were missing.
-            sx={{ "&.Mui-disabled": { color: "secondary.main" } }}
-            onClick={handleUndoClick}
-          >
+          <Button color="secondary" size="small" onClick={handleUndoClick}>
             UNDO
           </Button>
         }
