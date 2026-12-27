@@ -1,4 +1,3 @@
-import { useState } from "react";
 import Table from "@mui/material/Table";
 import TableBody from "@mui/material/TableBody";
 import TableCell from "@mui/material/TableCell";
@@ -7,19 +6,18 @@ import TableHead from "@mui/material/TableHead";
 import TableRow from "@mui/material/TableRow";
 import Paper from "@mui/material/Paper";
 import IconButton from "@mui/material/IconButton";
-import { Button, Snackbar, type SnackbarCloseReason } from "@mui/material";
 import {
   format,
   formatDistanceStrict,
   formatDistanceToNowStrict,
 } from "date-fns";
 import DeleteOutlineOutlinedIcon from "@mui/icons-material/DeleteOutlineOutlined";
-import CloseOutlinedIcon from "@mui/icons-material/CloseOutlined";
 
 import { useFastContext } from "../../context";
 import type { Session } from "../../../types";
 import { deleteSession, restoreSession } from "../../../dexie/sessions";
 import { usePauseTaps } from "../../shell/tap-guard";
+import { useToast } from "../../shell/toast";
 
 export const sessionFields = [
   "id",
@@ -39,10 +37,8 @@ const camelCaseToTitleCase = (str: string) => {
 
 export function FastingSessionsTable() {
   const { sessions } = useFastContext();
-  // The fast deleted last, kept so Undo can put it back.
-  const [deleted, setDeleted] = useState<Session | null>(null);
-  // Deleting moves the next row up and brings in the toast, and Undo moves
-  // the rows back down.
+  const showToast = useToast();
+  // Deleting moves the next row up and brings in the toast.
   const pauseTaps = usePauseTaps();
 
   const renderTableHeadRows = () => {
@@ -98,69 +94,25 @@ export function FastingSessionsTable() {
   const handleDeleteClick = async (id: number) => {
     pauseTaps();
     const session = await deleteSession(id);
-    if (session) setDeleted(session);
-  };
-
-  const handleUndoDeleteClick = async () => {
-    if (!deleted) return;
-    pauseTaps();
-    setDeleted(null);
-    await restoreSession(deleted);
-  };
-
-  const handleDeletedToastClose = (
-    _event: unknown,
-    reason?: SnackbarCloseReason,
-  ) => {
-    // A tap somewhere else must not take the Undo away.
-    if (reason === "clickaway") return;
-    setDeleted(null);
+    if (!session) return;
+    showToast({
+      message: "Fast deleted",
+      undo: () => restoreSession(session),
+    });
   };
 
   return (
-    <>
-      <TableContainer
-        component={Paper}
-        variant="outlined"
-        sx={{ maxHeight: "70svh" }}
-      >
-        <Table>
-          <TableHead>
-            <TableRow>{renderTableHeadRows()}</TableRow>
-          </TableHead>
-          <TableBody>{renderTableBodyRows()}</TableBody>
-        </Table>
-      </TableContainer>
-      <Snackbar
-        // A new key restarts the countdown when another fast is deleted
-        // while the toast is still showing.
-        key={deleted?.id}
-        open={deleted !== null}
-        autoHideDuration={10_000}
-        onClose={handleDeletedToastClose}
-        message={"Session deleted"}
-        // Sits above the bottom navigation instead of on top of it.
-        sx={{ bottom: { xs: 88, sm: 96 } }}
-        action={
-          <>
-            <Button
-              color="secondary"
-              size="small"
-              onClick={handleUndoDeleteClick}
-            >
-              UNDO
-            </Button>
-            <IconButton
-              size="small"
-              aria-label="close"
-              color="inherit"
-              onClick={() => setDeleted(null)}
-            >
-              <CloseOutlinedIcon fontSize="small" />
-            </IconButton>
-          </>
-        }
-      />
-    </>
+    <TableContainer
+      component={Paper}
+      variant="outlined"
+      sx={{ maxHeight: "70svh" }}
+    >
+      <Table>
+        <TableHead>
+          <TableRow>{renderTableHeadRows()}</TableRow>
+        </TableHead>
+        <TableBody>{renderTableBodyRows()}</TableBody>
+      </Table>
+    </TableContainer>
   );
 }

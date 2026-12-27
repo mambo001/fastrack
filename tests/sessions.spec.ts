@@ -65,7 +65,7 @@ test.describe("deleting a fast", () => {
     await rows.first().getByRole("button").click();
     await expect(rows).toHaveCount(0);
 
-    await expect(page.getByText("Session deleted")).toBeVisible();
+    await expect(page.getByText("Fast deleted")).toBeVisible();
     await page.getByRole("button", { name: "Undo" }).click();
     await expect(rows).toHaveCount(1);
   });
@@ -74,11 +74,11 @@ test.describe("deleting a fast", () => {
     await openAppWith(page, [finished(24, 16)]);
     await openHistory(page);
     await page.locator("tbody tr").first().getByRole("button").click();
-    await expect(page.getByText("Session deleted")).toBeVisible();
+    await expect(page.getByText("Fast deleted")).toBeVisible();
 
     await page.getByRole("heading", { name: "History" }).click();
 
-    await expect(page.getByText("Session deleted")).toBeVisible();
+    await expect(page.getByText("Fast deleted")).toBeVisible();
   });
 
   test("deleting the running fast stops it", async ({ page }) => {
@@ -215,9 +215,9 @@ test.describe("the second tap of a double tap", () => {
     await rows.first().getByRole("button").click();
     await expect(rows).toHaveCount(1);
     await tap(page, rows.first().getByRole("button"));
-    // Nor may it land on the toast and throw the undo away.
+    // Nor may it land on the toast and undo the delete there and then.
     await expect(undo).toBeVisible();
-    await tap(page, page.getByRole("button", { name: "close" }));
+    await tap(page, undo);
     await letItSink(page);
 
     await expect(rows).toHaveCount(1);
@@ -294,4 +294,54 @@ test("starting a fast asks the browser to keep the data", async ({ page }) => {
   await page.getByRole("button", { name: "Start Fasting" }).click();
   await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
   await expect.poll(requests).toBe(1);
+});
+
+test("an undo is still offered after changing screens", async ({ page }) => {
+  await openAppWith(page, [finished(72, 17), finished(24, 16)]);
+  const before = await readSessions(page);
+  await openHistory(page);
+  await page.locator("tbody tr").first().getByRole("button").click();
+  await expect(page.getByText("Fast deleted")).toBeVisible();
+
+  await openToday(page);
+  await page.getByRole("button", { name: "Undo" }).click();
+
+  await expect(page.getByText("Fast deleted")).toBeHidden();
+  expect(await readSessions(page)).toEqual(before);
+});
+
+test("an undo that comes too late says so", async ({ page }) => {
+  await openAppWith(page, [running(5)]);
+  await page.getByRole("button", { name: "Break Fast" }).click();
+  await expect(page.getByRole("button", { name: "Undo" })).toBeVisible();
+
+  // Another fast gets going behind the app's back, as a second tab would do.
+  await page.evaluate(
+    () =>
+      new Promise<void>((resolve, reject) => {
+        const open = indexedDB.open("Sessions");
+        open.onerror = () => reject(open.error);
+        open.onsuccess = () => {
+          const db = open.result;
+          const tx = db.transaction("sessions", "readwrite");
+          tx.objectStore("sessions").add({
+            goalHours: 16,
+            startedAt: new Date(),
+            endedAt: null,
+          });
+          tx.oncomplete = () => {
+            db.close();
+            resolve();
+          };
+          tx.onerror = () => reject(tx.error);
+        };
+      }),
+  );
+
+  await page.getByRole("button", { name: "Undo" }).click();
+
+  await expect(page.getByText("That can no longer be undone.")).toBeVisible();
+  const rows = await readSessions(page);
+  expect(rows).toHaveLength(2);
+  expect(rows.filter((row) => row.endedAt === null)).toHaveLength(1);
 });

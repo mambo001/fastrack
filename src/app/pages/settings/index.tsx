@@ -1,10 +1,9 @@
-import { useRef, useState, type ChangeEvent } from "react";
+import { useRef, type ChangeEvent } from "react";
 import {
   List,
   ListItem,
   ListItemButton,
   ListItemText,
-  Snackbar,
   Stack,
   Typography,
 } from "@mui/material";
@@ -13,6 +12,7 @@ import { format } from "date-fns";
 
 import { SettingsList } from "./list";
 import { Page } from "../../shell/page";
+import { useToast } from "../../shell/toast";
 import { db } from "../../../dexie/db";
 import { importSessions } from "../../../dexie/sessions";
 import { BackupError, parseBackup, serializeBackup } from "../../../lib/backup";
@@ -39,7 +39,8 @@ function describeImport(added: number, skipped: number): string {
 
 export function Settings() {
   const fileInput = useRef<HTMLInputElement>(null);
-  const [notice, setNotice] = useState<string | null>(null);
+  const showToast = useToast();
+  const setNotice = (message: string) => showToast({ message });
 
   const handleExportClick = async () => {
     try {
@@ -114,14 +115,6 @@ export function Settings() {
           />
         </Stack>
       </Stack>
-      <Snackbar
-        open={notice !== null}
-        autoHideDuration={6000}
-        onClose={() => setNotice(null)}
-        message={notice}
-        // Sits above the bottom navigation instead of on top of it.
-        sx={{ bottom: { xs: 88, sm: 96 } }}
-      />
     </Page>
   );
 }

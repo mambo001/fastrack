@@ -7,6 +7,7 @@ import { FastProvider } from "./context";
 import { Home, Profile, Settings } from "./pages";
 import { Shell } from "./shell";
 import { TapGuard } from "./shell/tap-guard";
+import { ToastProvider } from "./shell/toast";
 import { appTheme } from "./theme";
 
 const errorBoundaryFallback = <div>Something went wrong</div>;
@@ -34,11 +35,13 @@ export function App() {
       <CssBaseline enableColorScheme />
       <ErrorBoundary fallback={errorBoundaryFallback}>
         <TapGuard>
-          <HashRouter>
-            <FastProvider>
-              <AppInternal />
-            </FastProvider>
-          </HashRouter>
+          <ToastProvider>
+            <HashRouter>
+              <FastProvider>
+                <AppInternal />
+              </FastProvider>
+            </HashRouter>
+          </ToastProvider>
         </TapGuard>
       </ErrorBoundary>
     </ThemeProvider>

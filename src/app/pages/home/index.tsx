@@ -8,17 +8,16 @@ import {
   Stack,
   Typography,
   Skeleton,
-  Snackbar,
-  type SnackbarCloseReason,
 } from "@mui/material";
 import { format } from "date-fns";
-import { useState, type PropsWithChildren } from "react";
+import { useRef, type PropsWithChildren } from "react";
 
 import { SplitButton } from "./split-button";
 import { CircularWithValueLabel } from "./progress-bar";
 import { useFastContext } from "../../context";
 import { Page } from "../../shell/page";
 import { usePauseTaps } from "../../shell/tap-guard";
+import { useToast } from "../../shell/toast";
 import { goalTime } from "../../../lib/session";
 import {
   endSession,
@@ -32,14 +31,16 @@ function formatClock(date: Date) {
 
 export function Home() {
   const { isLoading, activeSession, goalHours } = useFastContext();
-  // The fast that was just ended, kept so Undo can carry it on.
-  const [endedId, setEndedId] = useState<number | null>(null);
+  const showToast = useToast();
+  // Takes away the toast of the fast that was ended last, if it still shows.
+  const hideEndedToast = useRef<() => void>(() => undefined);
   // Start, Break and the toast's Undo take each other's place.
   const pauseTaps = usePauseTaps();
 
   const handleStartFastingClick = () => {
     pauseTaps();
-    setEndedId(null);
+    // With a new fast running, the one before it cannot be carried on.
+    hideEndedToast.current();
     void startSession(goalHours);
   };
 
@@ -48,23 +49,10 @@ export function Home() {
     pauseTaps();
     const { id } = activeSession;
     await endSession(id);
-    setEndedId(id);
-  };
-
-  const handleUndoClick = async () => {
-    if (endedId === null) return;
-    pauseTaps();
-    setEndedId(null);
-    await resumeSession(endedId);
-  };
-
-  const handleEndedToastClose = (
-    _event: unknown,
-    reason?: SnackbarCloseReason,
-  ) => {
-    // A tap somewhere else must not take the Undo away.
-    if (reason === "clickaway") return;
-    setEndedId(null);
+    hideEndedToast.current = showToast({
+      message: "Fast ended",
+      undo: () => resumeSession(id),
+    });
   };
 
   // Until the stored fasts are known there is no telling whether one is
@@ -131,19 +119,6 @@ export function Home() {
           )}
         </CardActions>
       </Card>
-      <Snackbar
-        open={endedId !== null}
-        autoHideDuration={10_000}
-        onClose={handleEndedToastClose}
-        message="Fast ended"
-        // Sits above the bottom navigation instead of on top of it.
-        sx={{ bottom: { xs: 88, sm: 96 } }}
-        action={
-          <Button color="secondary" size="small" onClick={handleUndoClick}>
-            UNDO
-          </Button>
-        }
-      />
     </HomeLayout>
   );
 }

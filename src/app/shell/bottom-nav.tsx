@@ -3,6 +3,7 @@ import { NavLink } from "react-router";
 
 import { rem, useTokens } from "../theme";
 import { Icon, type IconName } from "./icons";
+import { ToastSlot } from "./toast";
 
 const TABS: readonly { label: string; to: string; icon: IconName }[] = [
   { label: "Today", to: "/", icon: "today" },
@@ -29,6 +30,7 @@ export function BottomNav() {
         padding: "8px 8px calc(12px + env(safe-area-inset-bottom))",
       }}
     >
+      <ToastSlot kind="nav" inset={16} />
       {TABS.map((tab) => (
         <NavLink
           key={tab.to}
