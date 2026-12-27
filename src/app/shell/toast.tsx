@@ -54,6 +54,8 @@ export function ToastProvider({ children }: PropsWithChildren) {
   const [open, setOpen] = useState(false);
   const [slots, setSlots] = useState<Slots>({ nav: null, page: null });
   const lastId = useRef(0);
+  // The toast whose Undo has been used already.
+  const usedUndoOf = useRef(0);
 
   const show = useCallback<ShowToast>((toast) => {
     const id = ++lastId.current;
@@ -81,7 +83,10 @@ export function ToastProvider({ children }: PropsWithChildren) {
 
   const handleUndo = async () => {
     const undo = shown?.undo;
-    if (!undo) return;
+    // The button is still there while the toast slides away. A second press
+    // in that time must not undo again.
+    if (!undo || usedUndoOf.current === shown.id) return;
+    usedUndoOf.current = shown.id;
     // The toast goes away and whatever was undone comes back under the finger.
     pauseTaps();
     setOpen(false);

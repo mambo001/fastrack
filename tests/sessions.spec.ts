@@ -314,6 +314,27 @@ test("an undo is still offered after changing screens", async ({ page }) => {
   expect(await readSessions(page)).toEqual(before);
 });
 
+test("Undo pressed twice on the keyboard undoes once and says nothing more", async ({
+  page,
+}) => {
+  await openAppWith(page, [running(5)]);
+  const before = await readSessions(page);
+  await page.getByRole("button", { name: "Break fast" }).click();
+  const undo = page.getByRole("button", { name: "Undo" });
+  await expect(undo).toBeVisible();
+
+  // The toast is still sliding away when the second press arrives.
+  await undo.focus();
+  await page.keyboard.press("Enter");
+  await page.keyboard.press("Enter");
+
+  await expect(page.getByRole("button", { name: "Break fast" })).toBeVisible();
+  // Long enough for a second toast to have come up, had there been one.
+  await page.waitForTimeout(600);
+  await expect(page.getByText("That can no longer be undone.")).toHaveCount(0);
+  expect(await readSessions(page)).toEqual(before);
+});
+
 test("an undo that comes too late says so", async ({ page }) => {
   await openAppWith(page, [running(5)]);
   await page.getByRole("button", { name: "Break fast" }).click();
