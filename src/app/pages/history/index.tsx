@@ -278,7 +278,8 @@ function StatusMark({ running, reached, fraction }: StatusMarkProps) {
 
   if (running) {
     const around = 2 * Math.PI * 6.5;
-    const done = Math.min(1, Math.max(0, fraction)) * around;
+    // Never quite empty: a fast that has only just begun still shows as one.
+    const done = Math.min(1, Math.max(0.08, fraction)) * around;
     return (
       <svg {...frame} aria-label="Still running">
         <circle cx="8" cy="8" r="6.5" fill="none" stroke={t.track} strokeWidth="3" />
