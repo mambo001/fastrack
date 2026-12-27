@@ -61,18 +61,33 @@ describe("backup file", () => {
     expect(() => parseBackup(text)).toThrow("Row 2 has no valid start time.");
   });
 
-  test("rejects a fast that ends before it starts", () => {
+  test("names a row whose end time cannot be read", () => {
     const text = JSON.stringify({
       app: "fastrack",
       sessions: [
-        {
-          goalHours: 16,
-          startedAt: "2026-03-10T12:00:00Z",
-          endedAt: "2026-03-10T11:00:00Z",
-        },
+        { goalHours: 16, startedAt: "2026-03-10T12:00:00Z", endedAt: "later" },
       ],
     });
-    expect(() => parseBackup(text)).toThrow(/Row 1 has an end time/);
+    expect(() => parseBackup(text)).toThrow("Row 1 has no valid end time.");
+  });
+
+  test("can be read back even when a fast does not end after it starts", () => {
+    // The app can hold such fasts (the clock was set back, or the fast was
+    // broken the moment it began), so a backup has to bring them back too.
+    const odd: BackupSession[] = [
+      {
+        goalHours: 16,
+        startedAt: at("2026-03-10T12:00:00Z"),
+        endedAt: at("2026-03-10T11:00:00Z"),
+      },
+      {
+        goalHours: 16,
+        startedAt: at("2026-03-11T12:00:00Z"),
+        endedAt: at("2026-03-11T12:00:00Z"),
+      },
+    ];
+    const text = serializeBackup(odd, at("2026-03-12T13:00:00Z"));
+    expect(parseBackup(text)).toEqual(odd);
   });
 });
 
@@ -107,6 +122,28 @@ describe("old CSV export", () => {
       'window,startedAt,endedAt,isArchived,id\r\n16,"Tue Mar 10 2026 20:00:00 GMT+0800 (Somewhere, Standard Time)",,false,1\r\n';
     expect(parseBackup(quoted)).toEqual([
       { goalHours: 16, startedAt: at("2026-03-10T12:00:00Z"), endedAt: null },
+    ]);
+  });
+
+  test("keeps a fast that began and ended within the same second", () => {
+    // The export wrote whole seconds, so this fast ends when it starts. One
+    // such row must not stop every other fast from being imported.
+    const sameSecond = [
+      "window,startedAt,endedAt,isArchived,id",
+      "16,Tue Mar 10 2026 20:00:00 GMT+0800 (Singapore Standard Time),Tue Mar 10 2026 20:00:00 GMT+0800 (Singapore Standard Time),false,1",
+      "16,Wed Mar 11 2026 20:00:00 GMT+0800 (Singapore Standard Time),Thu Mar 12 2026 13:30:00 GMT+0800 (Singapore Standard Time),false,2",
+    ].join("\n");
+    expect(parseBackup(sameSecond)).toEqual([
+      {
+        goalHours: 16,
+        startedAt: at("2026-03-10T12:00:00Z"),
+        endedAt: at("2026-03-10T12:00:00Z"),
+      },
+      {
+        goalHours: 16,
+        startedAt: at("2026-03-11T12:00:00Z"),
+        endedAt: at("2026-03-12T05:30:00Z"),
+      },
     ]);
   });
 

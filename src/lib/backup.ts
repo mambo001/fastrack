@@ -39,7 +39,12 @@ export function serializeBackup(
 /**
  * Reads a backup made by serializeBackup, or a CSV exported by the app before
  * it had backups. Throws a BackupError when the file is neither or has a row
- * that makes no sense.
+ * that cannot be read.
+ *
+ * Times are taken as they are, even when a fast does not end after it starts.
+ * The app can hold such fasts, and the old CSV's whole seconds make a very
+ * short one end the moment it starts, so refusing them would let one odd row
+ * stop a whole history from being restored.
  */
 export function parseBackup(text: string): BackupSession[] {
   return text.trimStart().startsWith("{")
@@ -113,10 +118,8 @@ function toSession(
     return { goalHours: goal, startedAt, endedAt: null };
   }
   const endedAt = toDate(end);
-  if (!endedAt || endedAt <= startedAt) {
-    throw new BackupError(
-      `Row ${rowNumber} has an end time that is not after its start.`,
-    );
+  if (!endedAt) {
+    throw new BackupError(`Row ${rowNumber} has no valid end time.`);
   }
   return { goalHours: goal, startedAt, endedAt };
 }
