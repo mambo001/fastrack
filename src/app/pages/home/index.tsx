@@ -5,7 +5,6 @@ import {
   CardContent,
   CardHeader,
   Box,
-  Container,
   Stack,
   Typography,
   Skeleton,
@@ -18,6 +17,7 @@ import { useState, type PropsWithChildren } from "react";
 import { SplitButton } from "./split-button";
 import { CircularWithValueLabel } from "./progress-bar";
 import { useFastContext } from "../../context";
+import { Page } from "../../shell/page";
 import { goalTime } from "../../../lib/session";
 import { useTapPause } from "../../../lib/tap-pause";
 import {
@@ -143,7 +143,7 @@ export function Home() {
         onClose={handleEndedToastClose}
         message="Fast ended"
         // Sits above the bottom navigation instead of on top of it.
-        sx={{ bottom: { xs: 72, sm: 80 } }}
+        sx={{ bottom: { xs: 88, sm: 96 } }}
         action={
           <Button
             color="secondary"
@@ -199,21 +199,10 @@ export function HomeSkeleton() {
 
 export function HomeLayout(props: PropsWithChildren) {
   return (
-    <Container
-      sx={{
-        flex: 1,
-        maxWidth: {
-          xs: "100%",
-          sm: "500px",
-          md: "750px",
-          lg: "800px",
-          xl: "800px",
-        },
-      }}
-    >
-      <Stack marginTop={6} paddingBottom={4} gap={2} alignItems={"center"}>
+    <Page title="Today">
+      <Stack marginTop={2} paddingBottom={3} gap={2} alignItems={"center"}>
         {props.children}
       </Stack>
-    </Container>
+    </Page>
   );
 }

@@ -1,33 +1,25 @@
-import { HashRouter, Outlet, Route, Routes } from "react-router";
+import { HashRouter, Navigate, Route, Routes } from "react-router";
 import { ErrorBoundary } from "react-error-boundary";
-import Box from "@mui/material/Box";
-import { ThemeProvider } from "@mui/material";
+import CssBaseline from "@mui/material/CssBaseline";
+import { ThemeProvider } from "@mui/material/styles";
 
-import { BottomNavigation } from "./components";
-import { AppBar } from "./nav";
-import { Home, Profile, Settings } from "./pages";
 import { FastProvider } from "./context";
+import { Home, Profile, Settings } from "./pages";
+import { Shell } from "./shell";
 import { appTheme } from "./theme";
 
 const errorBoundaryFallback = <div>Something went wrong</div>;
 
-function AppLayout() {
-  return (
-    <Box sx={{ minHeight: "100svh", display: "flex", flexDirection: "column" }}>
-      <AppBar />
-      <Outlet />
-      <BottomNavigation />
-    </Box>
-  );
-}
-
 export function AppInternal() {
   return (
     <Routes>
-      <Route element={<AppLayout />}>
+      <Route element={<Shell />}>
         <Route index element={<Home />} />
-        <Route path="/profile/:profileId" element={<Profile />} />
-        <Route path="/settings/" element={<Settings />} />
+        <Route path="history" element={<Profile />} />
+        <Route path="settings" element={<Settings />} />
+        {/* Where the history used to live, so an old shortcut still lands on it. */}
+        <Route path="profile/*" element={<Navigate to="/history" replace />} />
+        <Route path="*" element={<Navigate to="/" replace />} />
       </Route>
     </Routes>
   );
@@ -35,7 +27,10 @@ export function AppInternal() {
 
 export function App() {
   return (
-    <ThemeProvider theme={appTheme}>
+    // noSsr: the chosen scheme is known on the first render, so the app never
+    // flashes the other one.
+    <ThemeProvider theme={appTheme} defaultMode="system" noSsr>
+      <CssBaseline enableColorScheme />
       <ErrorBoundary fallback={errorBoundaryFallback}>
         <HashRouter>
           <FastProvider>

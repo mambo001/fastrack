@@ -2,11 +2,10 @@ import { expect, test, type Locator, type Page } from "@playwright/test";
 
 import { installClock } from "./support/clock";
 import { finished, openAppWith, readSessions, running } from "./support/db";
+import { openTab } from "./support/nav";
 
-const openHistory = (page: Page) =>
-  page.getByRole("button", { name: "Me", exact: true }).click();
-const openToday = (page: Page) =>
-  page.getByRole("button", { name: "Today", exact: true }).click();
+const openHistory = (page: Page) => openTab(page, "History");
+const openToday = (page: Page) => openTab(page, "Today");
 
 /**
  * Presses the middle of an element the way a finger does: without waiting
@@ -77,7 +76,7 @@ test.describe("deleting a fast", () => {
     await page.locator("tbody tr").first().getByRole("button").click();
     await expect(page.getByText("Session deleted")).toBeVisible();
 
-    await page.getByText("Recent sessions").click();
+    await page.getByRole("heading", { name: "History" }).click();
 
     await expect(page.getByText("Session deleted")).toBeVisible();
   });

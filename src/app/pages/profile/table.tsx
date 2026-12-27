@@ -144,7 +144,7 @@ export function FastingSessionsTable() {
         onClose={handleDeletedToastClose}
         message={"Session deleted"}
         // Sits above the bottom navigation instead of on top of it.
-        sx={{ bottom: { xs: 72, sm: 80 } }}
+        sx={{ bottom: { xs: 88, sm: 96 } }}
         action={
           <>
             <Button
