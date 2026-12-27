@@ -2,7 +2,8 @@ import type { Page } from "@playwright/test";
 
 /**
  * Installs Playwright's clock in a way the database layer can live with. Use
- * it instead of page.clock.install().
+ * it instead of page.clock.install(). The clock starts at `time` and runs on
+ * from there; without one it starts at the real time.
  *
  * The clock replaces the page's Date, but a date made after that still names
  * the browser's own Date as its constructor. Dexie tells a date from a plain
@@ -12,8 +13,8 @@ import type { Page } from "@playwright/test";
  * screen. Making every date name the page's current Date puts that right. It
  * is a getter so that it holds whichever init script happens to run first.
  */
-export async function installClock(page: Page) {
-  await page.clock.install();
+export async function installClock(page: Page, time?: Date) {
+  await page.clock.install(time ? { time } : undefined);
   await page.addInitScript(() => {
     Object.defineProperty(Date.prototype, "constructor", {
       configurable: true,

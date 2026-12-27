@@ -72,6 +72,9 @@ export function Today() {
 
   if (activeSession) {
     const reached = reachedGoal(activeSession, now);
+    // Both rows lead to the same sheet: the start time and the goal are
+    // changed side by side.
+    const edit = () => openSheet({ kind: "edit", id: activeSession.id });
     return (
       <Layout
         hero={describeRunning(activeSession, now)}
@@ -80,11 +83,15 @@ export function Today() {
             <FactRow
               label="Started"
               value={formatMoment(activeSession.startedAt, now)}
+              icon="edit"
+              onClick={edit}
             />
             <RowDivider />
             <FactRow
               label="Goal"
               value={`${activeSession.goalHours} hours, ${formatMoment(goalTime(activeSession), now)}`}
+              icon="chevronRight"
+              onClick={edit}
             />
           </>
         }

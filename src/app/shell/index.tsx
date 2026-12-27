@@ -2,6 +2,7 @@ import Box from "@mui/material/Box";
 import { Outlet } from "react-router";
 
 import { useTokens } from "../theme";
+import { EditSheet } from "../sheets/edit-sheet";
 import { GoalSheet } from "../sheets/goal-sheet";
 import { BottomNav } from "./bottom-nav";
 
@@ -24,6 +25,7 @@ export function Shell() {
       <Outlet />
       <BottomNav />
       <GoalSheet />
+      <EditSheet />
     </Box>
   );
 }
