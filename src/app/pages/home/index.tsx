@@ -9,32 +9,68 @@ import {
   Stack,
   Typography,
   Skeleton,
+  Snackbar,
+  type SnackbarCloseReason,
 } from "@mui/material";
-import { addHours, format } from "date-fns";
-import type { PropsWithChildren } from "react";
+import { format } from "date-fns";
+import { useState, type PropsWithChildren } from "react";
 
 import { SplitButton } from "./split-button";
 import { CircularWithValueLabel } from "./progress-bar";
 import { useFastContext } from "../../context";
+import { goalTime } from "../../../lib/session";
+import { useTapPause } from "../../../lib/tap-pause";
+import {
+  endSession,
+  resumeSession,
+  startSession,
+} from "../../../dexie/sessions";
 
-function endDateFromWindow(date: Date | null, window: number) {
-  return date && addHours(date, window);
-}
-
-function formatNullableDate(date: Date | null) {
-  return date ? format(date, "E, h:mm a") : "";
+function formatClock(date: Date) {
+  return format(date, "E, h:mm a");
 }
 
 export function Home() {
-  const { currentSession } = useFastContext();
+  const { isLoading, activeSession, goalHours } = useFastContext();
+  // The fast that was just ended, kept so Undo can carry it on.
+  const [endedId, setEndedId] = useState<number | null>(null);
+  // Start, Break and the toast's Undo take each other's place, so each of
+  // them pauses taps on all three.
+  const [tapsPaused, pauseTaps] = useTapPause();
 
   const handleStartFastingClick = () => {
-    currentSession.startSession();
+    pauseTaps();
+    setEndedId(null);
+    void startSession(goalHours);
   };
 
-  const handleStopFastingClick = () => {
-    currentSession.endSession();
+  const handleStopFastingClick = async () => {
+    if (!activeSession) return;
+    pauseTaps();
+    const { id } = activeSession;
+    await endSession(id);
+    setEndedId(id);
   };
+
+  const handleUndoClick = async () => {
+    if (endedId === null) return;
+    pauseTaps();
+    setEndedId(null);
+    await resumeSession(endedId);
+  };
+
+  const handleEndedToastClose = (
+    _event: unknown,
+    reason?: SnackbarCloseReason,
+  ) => {
+    // A tap somewhere else must not take the Undo away.
+    if (reason === "clickaway") return;
+    setEndedId(null);
+  };
+
+  // Until the stored fasts are known there is no telling whether one is
+  // running, so show neither Start nor Break.
+  if (isLoading) return <HomeSkeleton />;
 
   return (
     <HomeLayout>
@@ -58,14 +94,14 @@ export function Home() {
             <Box>
               <CircularWithValueLabel />
             </Box>
-            {currentSession.isActive && (
+            {activeSession && (
               <Stack direction="row" gap={4} justifyContent="space-around">
                 <Stack>
                   <Typography variant="caption" align="center">
                     Started
                   </Typography>
                   <Typography variant="body2" align="center" fontWeight={500}>
-                    {formatNullableDate(currentSession.start)}
+                    {formatClock(activeSession.startedAt)}
                   </Typography>
                 </Stack>
                 <Stack>
@@ -73,12 +109,7 @@ export function Home() {
                     Goal
                   </Typography>
                   <Typography variant="body2" align="center" fontWeight={500}>
-                    {formatNullableDate(
-                      endDateFromWindow(
-                        currentSession.start,
-                        currentSession.window,
-                      ),
-                    )}
+                    {formatClock(goalTime(activeSession))}
                   </Typography>
                 </Stack>
               </Stack>
@@ -86,14 +117,19 @@ export function Home() {
           </Stack>
         </CardContent>
         <CardActions sx={{ py: 4, justifyContent: "center" }}>
-          {!currentSession.isActive ? (
-            <Button variant="contained" onClick={handleStartFastingClick}>
+          {!activeSession ? (
+            <Button
+              variant="contained"
+              disabled={tapsPaused}
+              onClick={handleStartFastingClick}
+            >
               Start Fasting
             </Button>
           ) : (
             <Button
               variant="outlined"
               color="secondary"
+              disabled={tapsPaused}
               onClick={handleStopFastingClick}
             >
               Break Fast
@@ -101,6 +137,27 @@ export function Home() {
           )}
         </CardActions>
       </Card>
+      <Snackbar
+        open={endedId !== null}
+        autoHideDuration={10_000}
+        onClose={handleEndedToastClose}
+        message="Fast ended"
+        // Sits above the bottom navigation instead of on top of it.
+        sx={{ bottom: { xs: 72, sm: 80 } }}
+        action={
+          <Button
+            color="secondary"
+            size="small"
+            disabled={tapsPaused}
+            // The usual grey for a disabled button cannot be read on the
+            // dark toast, and Undo must not look as if it were missing.
+            sx={{ "&.Mui-disabled": { color: "secondary.main" } }}
+            onClick={handleUndoClick}
+          >
+            UNDO
+          </Button>
+        }
+      />
     </HomeLayout>
   );
 }

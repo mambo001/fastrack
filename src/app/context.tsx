@@ -5,115 +5,80 @@ import {
   useState,
   type PropsWithChildren,
 } from "react";
-import { addMilliseconds } from "date-fns";
 import { useLiveQuery } from "dexie-react-hooks";
 
-import { FastingWindow, type Session } from "../types";
+import { GOAL_HOURS, type GoalHours, type Session } from "../types";
 import { db } from "../dexie/db";
-import { HOUR_IN_MS } from "./constants";
 
-interface FastSession {
-  id: string;
-  window: FastingWindow;
-  start: Date | null;
-  end: Date | null;
-  isActive: boolean;
-  setWindow: (window: FastingWindow) => void;
-  startSession: () => void;
-  endSession: () => void;
-}
-
-interface FastContext {
-  currentSession: FastSession;
+interface FastContextValue {
+  /** True until the stored fasts have been read for the first time. */
+  isLoading: boolean;
+  /** Every stored fast, newest first. */
   sessions: readonly Session[];
+  /** The fast that is running now, if any. */
+  activeSession: Session | null;
+  /** The goal the next fast will start with. */
+  goalHours: GoalHours;
+  setGoalHours: (hours: GoalHours) => void;
 }
 
-const FastContext = createContext<FastContext>({
-  sessions: [],
-  currentSession: {
-    id: "0",
-    window: FastingWindow.literals[0],
-    start: null,
-    end: null,
-    isActive: false,
-    setWindow: () => {},
-    startSession: () => {},
-    endSession: () => {},
-  },
-});
+const FastContext = createContext<FastContextValue | null>(null);
+
+const NO_SESSIONS: readonly Session[] = [];
+
+const GOAL_STORAGE_KEY = "fastrack.goalHours";
+
+function isGoalHours(value: number): value is GoalHours {
+  return (GOAL_HOURS as readonly number[]).includes(value);
+}
+
+/** The goal picked last time, or the shortest one on a first visit. */
+function readStoredGoal(): GoalHours {
+  try {
+    const stored = Number(localStorage.getItem(GOAL_STORAGE_KEY));
+    return isGoalHours(stored) ? stored : GOAL_HOURS[0];
+  } catch {
+    // Storage can be unavailable (private mode, blocked cookies).
+    return GOAL_HOURS[0];
+  }
+}
+
+/** The oldest fast without an end time; `sessions` is newest first. */
+function findRunning(sessions: readonly Session[]): Session | null {
+  for (let index = sessions.length - 1; index >= 0; index--) {
+    const session = sessions[index];
+    if (session && session.endedAt === null) return session;
+  }
+  return null;
+}
 
 export function FastProvider(props: PropsWithChildren) {
-  const sessions =
-    useLiveQuery(() =>
-      db.sessions.filter((session) => session.isArchived === false).toArray(),
-    ) || [];
-  const lastActiveSession = useLiveQuery(() =>
-    db.sessions.filter((session) => session.endedAt === null).first(),
+  // undefined until the first read from IndexedDB has finished.
+  const stored = useLiveQuery(() =>
+    db.sessions.orderBy("startedAt").reverse().toArray(),
   );
+  const sessions = stored ?? NO_SESSIONS;
+  const [goalHours, setGoalHoursState] = useState<GoalHours>(readStoredGoal);
 
-  const [selectedWindow, setSelectedWindow] = useState<FastingWindow>(
-    FastingWindow.literals[0],
-  );
-
-  const currentSession = useMemo(() => {
-    if (!lastActiveSession?.startedAt || lastActiveSession.endedAt) {
-      return {
-        id: "0",
-        window: selectedWindow,
-        start: null,
-        end: null,
-        isActive: false,
-      };
+  const setGoalHours = (hours: GoalHours) => {
+    setGoalHoursState(hours);
+    try {
+      localStorage.setItem(GOAL_STORAGE_KEY, String(hours));
+    } catch {
+      // Not being able to remember the choice is not worth an error.
     }
-
-    const parsedWindow = Number(lastActiveSession.window);
-    const window = (
-      Number.isFinite(parsedWindow) && parsedWindow > 0
-        ? parsedWindow
-        : selectedWindow
-    ) as FastingWindow;
-    const start = new Date(lastActiveSession.startedAt);
-    const end = addMilliseconds(start, window * HOUR_IN_MS);
-
-    return {
-      id: lastActiveSession.id,
-      window,
-      start,
-      end,
-      isActive: true,
-    };
-  }, [lastActiveSession, selectedWindow]);
-
-  const handleSetWindow = (window: FastingWindow) => {
-    setSelectedWindow(window);
   };
 
-  const startSession = async () => {
-    const now = new Date();
-    await db.sessions.add({
-      window: String(selectedWindow),
-      startedAt: now,
-      endedAt: null,
-      isArchived: false,
-    });
-  };
-
-  const endSession = async () => {
-    await db.sessions.update(currentSession.id, {
-      endedAt: new Date(),
-    });
-  };
+  const activeSession = useMemo(() => findRunning(sessions), [sessions]);
 
   return (
     <FastContext.Provider
       value={{
+        isLoading: stored === undefined,
         sessions,
-        currentSession: {
-          ...currentSession,
-          setWindow: handleSetWindow,
-          startSession,
-          endSession,
-        },
+        activeSession,
+        goalHours,
+        setGoalHours,
       }}
     >
       {props.children}
