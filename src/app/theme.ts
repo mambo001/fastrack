@@ -22,6 +22,8 @@ export interface Tokens {
   track: string;
   /** A light wash of the accent, behind what is selected. */
   tint: string;
+  /** The raised choice in a row of choices. */
+  thumb: string;
   /** Destructive actions and what is wrong with a field. */
   danger: string;
   /** What dims the screen under a sheet. */
@@ -64,6 +66,7 @@ const light: Tokens = {
   onPrimary: "#FFFFFF",
   track: "#CBDAD4",
   tint: "#E0EDEE",
+  thumb: "#FFFFFF",
   danger: "#B3403F",
   scrim: "rgba(18, 22, 22, 0.52)",
   sheetShadow: "0 -8px 32px rgba(18, 22, 22, 0.18)",
@@ -87,6 +90,7 @@ const dark: Tokens = {
   onPrimary: "#08211E",
   track: "#23302E",
   tint: "#2D3D3A",
+  thumb: "#2D3D3A",
   danger: "#F0A3A4",
   scrim: "rgba(0, 0, 0, 0.62)",
   sheetShadow: "0 -8px 32px rgba(0, 0, 0, 0.5)",
