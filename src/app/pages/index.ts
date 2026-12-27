@@ -1,3 +1,3 @@
 export * from "./today";
-export * from "./profile";
+export * from "./history";
 export * from "./settings";

@@ -1,5 +1,6 @@
 import { expect, test } from "@playwright/test";
 
+import { historyRows } from "./support/history";
 import { openTab } from "./support/nav";
 
 test("start a fast, break it, see it in history", async ({ page }) => {
@@ -16,7 +17,7 @@ test("start a fast, break it, see it in history", async ({ page }) => {
   await expect(page.getByText("Last fast ended")).toBeVisible();
 
   await openTab(page, "History");
-  await expect(page.locator("tbody tr")).toHaveCount(1);
+  await expect(historyRows(page)).toHaveCount(1);
 });
 
 test("the navigation reaches every screen and marks the current one", async ({

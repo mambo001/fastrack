@@ -16,6 +16,16 @@ export const insetFocusRing = (color: string) => ({
   "&.Mui-focusVisible": { outline: `2px solid ${color}`, outlineOffset: -2 },
 });
 
+/** For words that a screen reader should say and the screen need not show. */
+export const visuallyHidden = {
+  position: "absolute",
+  width: "1px",
+  height: "1px",
+  overflow: "hidden",
+  clipPath: "inset(50%)",
+  whiteSpace: "nowrap",
+} as const;
+
 interface CardProps {
   children: ReactNode;
   sx?: SxProps<Theme>;

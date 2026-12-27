@@ -2,6 +2,7 @@ import { expect, test } from "@playwright/test";
 
 import { HOUR, readSessions } from "./support/db";
 import { type LegacySession, seedLegacyDatabase } from "./support/legacy-db";
+import { historyRows } from "./support/history";
 import { openTab } from "./support/nav";
 
 test("a version 2 database is upgraded without losing a row", async ({
@@ -42,5 +43,5 @@ test("a version 2 database is upgraded without losing a row", async ({
 
   // The rows the old app had hidden are listed again rather than lost.
   await openTab(page, "History");
-  await expect(page.locator("tbody tr")).toHaveCount(4);
+  await expect(historyRows(page)).toHaveCount(4);
 });

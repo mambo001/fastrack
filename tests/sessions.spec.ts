@@ -2,6 +2,7 @@ import { expect, test, type Page } from "@playwright/test";
 
 import { installClock } from "./support/clock";
 import { finished, openAppWith, readSessions, running } from "./support/db";
+import { editSheet, historyRows, removeFast } from "./support/history";
 import { openTab } from "./support/nav";
 import { tap } from "./support/tap";
 
@@ -14,10 +15,10 @@ test.describe("deleting a fast", () => {
   }) => {
     await openAppWith(page, [finished(72, 17), finished(24, 16)]);
     await openHistory(page);
-    const rows = page.locator("tbody tr");
+    const rows = historyRows(page);
     await expect(rows).toHaveCount(2);
 
-    await rows.first().getByRole("button").click();
+    await removeFast(page, rows.first());
     await expect(rows).toHaveCount(1);
 
     // The old app brought deleted rows back at exactly this point.
@@ -34,9 +35,9 @@ test.describe("deleting a fast", () => {
     await openAppWith(page, [finished(72, 17), finished(24, 16)]);
     const before = await readSessions(page);
     await openHistory(page);
-    const rows = page.locator("tbody tr");
+    const rows = historyRows(page);
 
-    await rows.first().getByRole("button").click();
+    await removeFast(page, rows.first());
     await expect(rows).toHaveCount(1);
     await page.getByRole("button", { name: "Undo" }).click();
 
@@ -49,11 +50,11 @@ test.describe("deleting a fast", () => {
   }) => {
     await openAppWith(page, [finished(72, 17), finished(24, 16)]);
     await openHistory(page);
-    const rows = page.locator("tbody tr");
+    const rows = historyRows(page);
 
-    await rows.first().getByRole("button").click();
+    await removeFast(page, rows.first());
     await expect(rows).toHaveCount(1);
-    await rows.first().getByRole("button").click();
+    await removeFast(page, rows.first());
     await expect(rows).toHaveCount(0);
 
     await expect(page.getByText("Fast deleted")).toBeVisible();
@@ -64,7 +65,7 @@ test.describe("deleting a fast", () => {
   test("a tap elsewhere does not take the undo away", async ({ page }) => {
     await openAppWith(page, [finished(24, 16)]);
     await openHistory(page);
-    await page.locator("tbody tr").first().getByRole("button").click();
+    await removeFast(page, historyRows(page).first());
     await expect(page.getByText("Fast deleted")).toBeVisible();
 
     await page.getByRole("heading", { name: "History" }).click();
@@ -77,7 +78,8 @@ test.describe("deleting a fast", () => {
     await expect(page.getByRole("button", { name: "Break fast" })).toBeVisible();
 
     await openHistory(page);
-    await page.locator("tbody tr").first().getByRole("button").click();
+    await removeFast(page, historyRows(page).first());
+    await expect(page.getByText("Fast discarded")).toBeVisible();
     await openToday(page);
 
     await expect(
@@ -193,25 +195,36 @@ test.describe("the second tap of a double tap", () => {
     ]);
   });
 
-  test("does not delete the fast that moved up under the finger", async ({
+  test("does not open or undo what turns up under the Delete button", async ({
     page,
   }) => {
     await openAppWith(page, [finished(72, 17), finished(24, 16)]);
     await openHistory(page);
-    const rows = page.locator("tbody tr");
+    const rows = historyRows(page);
     const undo = page.getByRole("button", { name: "Undo" });
     await expect(rows).toHaveCount(2);
+    await rows.first().getByRole("button").click();
+    const remove = editSheet(page).getByRole("button", { name: "Delete" });
+    await expect(remove).toBeVisible();
+    // The sheet has come to rest, and from here on time stands still.
+    await page.waitForTimeout(800);
+    const place = await remove.boundingBox();
     await stopTheClock(page);
 
-    await rows.first().getByRole("button").click();
-    await expect(rows).toHaveCount(1);
-    await tap(page, rows.first().getByRole("button"));
-    // Nor may it land on the toast and undo the delete there and then.
+    await remove.click();
+    // The sheet slides away and the toast comes up where it was.
+    await page.clock.runFor(400);
     await expect(undo).toBeVisible();
+    await page.mouse.click(
+      place!.x + place!.width / 2,
+      place!.y + place!.height / 2,
+    );
     await tap(page, undo);
+    await tap(page, rows.first());
     await letItSink(page);
 
     await expect(rows).toHaveCount(1);
+    await expect(editSheet(page)).toBeHidden();
     expect(await readSessions(page)).toHaveLength(1);
     await expect(undo).toBeVisible();
 
@@ -291,7 +304,7 @@ test("an undo is still offered after changing screens", async ({ page }) => {
   await openAppWith(page, [finished(72, 17), finished(24, 16)]);
   const before = await readSessions(page);
   await openHistory(page);
-  await page.locator("tbody tr").first().getByRole("button").click();
+  await removeFast(page, historyRows(page).first());
   await expect(page.getByText("Fast deleted")).toBeVisible();
 
   await openToday(page);
