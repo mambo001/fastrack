@@ -154,3 +154,26 @@ test("the chosen goal is remembered after a reload", async ({ page }) => {
   await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
   expect((await readSessions(page))[0]?.goalHours).toBe(18);
 });
+
+test("starting a fast asks the browser to keep the data", async ({ page }) => {
+  type Counted = Window & { persistRequests: number };
+  await page.addInitScript(() => {
+    (window as unknown as Counted).persistRequests = 0;
+    navigator.storage.persist = () => {
+      (window as unknown as Counted).persistRequests++;
+      return Promise.resolve(true);
+    };
+  });
+  const requests = () =>
+    page.evaluate(() => (window as unknown as Counted).persistRequests);
+
+  await page.goto("./");
+  await expect(
+    page.getByRole("button", { name: "Start Fasting" }),
+  ).toBeVisible();
+  expect(await requests()).toBe(0);
+
+  await page.getByRole("button", { name: "Start Fasting" }).click();
+  await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
+  await expect.poll(requests).toBe(1);
+});

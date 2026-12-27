@@ -7,16 +7,28 @@ function findRunning(): Promise<Session | undefined> {
 }
 
 /**
+ * Asks the browser to keep this site's data when the device runs low on
+ * space. Without it the whole history can be evicted like any other cache.
+ * Browsers decide on their own or ask the person; a refusal changes nothing.
+ */
+function requestPersistentStorage() {
+  void navigator.storage?.persist?.().catch(() => undefined);
+}
+
+/**
  * Starts a fast and returns its id. If one is already running nothing is
  * added and that fast's id is returned, so a second tap on Start before the
  * screen has caught up cannot create a second fast.
  */
-export function startSession(goalHours: number): Promise<number> {
-  return db.transaction("rw", db.sessions, async () => {
+export async function startSession(goalHours: number): Promise<number> {
+  const id = await db.transaction("rw", db.sessions, async () => {
     const running = await findRunning();
     if (running) return running.id;
     return db.sessions.add({ goalHours, startedAt: new Date(), endedAt: null });
   });
+  // From here on there is data worth keeping.
+  requestPersistentStorage();
+  return id;
 }
 
 export async function endSession(id: number): Promise<void> {
