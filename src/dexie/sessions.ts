@@ -1,3 +1,4 @@
+import { type BackupSession, planImport } from "../lib/backup";
 import type { Session } from "../types";
 import { db } from "./db";
 
@@ -52,5 +53,19 @@ export function restoreSession(session: Session): Promise<boolean> {
     if (session.endedAt === null && (await findRunning())) return false;
     await db.sessions.put(session);
     return true;
+  });
+}
+
+/** Adds the fasts from a backup that are not on this device yet. */
+export function importSessions(
+  incoming: readonly BackupSession[],
+): Promise<{ added: number; skipped: number }> {
+  return db.transaction("rw", db.sessions, async () => {
+    const { toAdd, skipped } = planImport(
+      await db.sessions.toArray(),
+      incoming,
+    );
+    await db.sessions.bulkAdd(toAdd);
+    return { added: toAdd.length, skipped };
   });
 }
