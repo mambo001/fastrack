@@ -23,9 +23,12 @@ db.version(3)
         session.goalHours =
           Number.isFinite(hours) && hours > 0 ? hours : GOAL_HOURS[0];
         delete session.window;
-        // Archived rows come back as ordinary rows. Nothing is removed by the
-        // upgrade: version 2 already restored them every time the history
-        // page opened, so this is what its users were seeing anyway.
+        // Nothing is removed by the upgrade, so every row that version 2 kept
+        // out of the history list is listed again. There are two kinds:
+        // deleted rows, which version 2 only flagged (and un-flagged again
+        // whenever the history page opened), and rows written by version 1,
+        // which have no flag at all and so never passed version 2's
+        // `isArchived === false` filter.
         delete session.isArchived;
       }),
   );

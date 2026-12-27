@@ -5,7 +5,8 @@ export interface LegacySession {
   window: string;
   startedAt: string;
   endedAt: string | null;
-  isArchived: boolean;
+  /** Left out for a row written by version 1, which had no such field. */
+  isArchived?: boolean;
 }
 
 /**
@@ -36,7 +37,9 @@ export async function seedLegacyDatabase(page: Page, rows: LegacySession[]) {
               window: row.window,
               startedAt: new Date(row.startedAt),
               endedAt: row.endedAt ? new Date(row.endedAt) : null,
-              isArchived: row.isArchived,
+              ...(row.isArchived === undefined
+                ? {}
+                : { isArchived: row.isArchived }),
             });
           }
           tx.oncomplete = () => {
