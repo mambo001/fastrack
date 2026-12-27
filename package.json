@@ -34,6 +34,7 @@
     "build": "vite build",
     "dev": "vite --force",
     "preview": "vite preview",
+    "typecheck": "tsc --noEmit",
     "test": "playwright test",
     "deploy:gh-pages": "git subtree push --prefix dist https://github.com/mambo001/fastrack gh-pages",
     "rebuild:gh-pages": "bun run build && git add . && git commit -m 'rebuild gh pages' && bun run deploy:gh-pages"
