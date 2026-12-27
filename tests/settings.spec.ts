@@ -108,3 +108,61 @@ test.describe("on a 320 by 568 screen", () => {
     }
   });
 });
+
+test.describe("the colour around the app", () => {
+  const barColour = (page: Page) =>
+    page.locator('meta[name="theme-color"]').getAttribute("content");
+  const pageColour = (page: Page) =>
+    page.evaluate(
+      () => getComputedStyle(document.documentElement).backgroundColor,
+    );
+  /** Opens the page with the app's own code held back, as on a slow start. */
+  const openWithoutTheApp = async (page: Page) => {
+    await page.route("**/assets/*.js", (route) => route.abort());
+    await page.goto("./");
+    await expect(page.locator("#root")).toBeEmpty();
+  };
+
+  test("is dark before the app has loaded when the device is dark", async ({
+    page,
+  }) => {
+    await page.emulateMedia({ colorScheme: "dark" });
+    await openWithoutTheApp(page);
+
+    expect(await pageColour(page)).toBe(DARK_GROUND);
+    expect(await barColour(page)).toBe("#0C1313");
+  });
+
+  for (const picked of [
+    { device: "light", theme: "Dark", page: DARK_GROUND, bar: "#0C1313" },
+    { device: "dark", theme: "Light", page: LIGHT_GROUND, bar: "#F2EFE7" },
+  ] as const) {
+    test(`is the picked ${picked.theme} before the app has loaded on a ${picked.device} device`, async ({
+      page,
+    }) => {
+      await page.emulateMedia({ colorScheme: picked.device });
+      await openSettings(page);
+      await theme(page, picked.theme).click();
+      await expectPicked(page, picked.theme);
+
+      await openWithoutTheApp(page);
+
+      expect(await pageColour(page)).toBe(picked.page);
+      expect(await barColour(page)).toBe(picked.bar);
+    });
+  }
+
+  test("follows the theme while the app is open", async ({ page }) => {
+    await page.emulateMedia({ colorScheme: "light" });
+    await openSettings(page);
+    expect(await barColour(page)).toBe("#F2EFE7");
+
+    await theme(page, "Dark").click();
+    await expect.poll(() => barColour(page)).toBe("#0C1313");
+    expect(await pageColour(page)).toBe(DARK_GROUND);
+
+    await theme(page, "Light").click();
+    await expect.poll(() => barColour(page)).toBe("#F2EFE7");
+    expect(await pageColour(page)).toBe(LIGHT_GROUND);
+  });
+});

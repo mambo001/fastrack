@@ -6,6 +6,7 @@ import { ThemeProvider } from "@mui/material/styles";
 import { FastProvider } from "./context";
 import { History, Insights, Settings, Today } from "./pages";
 import { Shell } from "./shell";
+import { BrowserColour } from "./shell/browser-colour";
 import { TapGuard } from "./shell/tap-guard";
 import { ToastProvider } from "./shell/toast";
 import { appTheme } from "./theme";
@@ -32,8 +33,15 @@ export function App() {
   return (
     // noSsr: the chosen scheme is known on the first render, so the app never
     // flashes the other one.
-    <ThemeProvider theme={appTheme} defaultMode="system" noSsr>
+    <ThemeProvider
+      theme={appTheme}
+      defaultMode="system"
+      // Named here because index.html reads the same key before the app loads.
+      modeStorageKey="mui-mode"
+      noSsr
+    >
       <CssBaseline enableColorScheme />
+      <BrowserColour />
       <ErrorBoundary fallback={errorBoundaryFallback}>
         <TapGuard>
           <ToastProvider>
