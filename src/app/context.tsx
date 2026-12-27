@@ -18,8 +18,6 @@ interface FastContextValue {
   /** The goal the next fast will start with. */
   goalHours: GoalHours;
   setGoalHours: (hours: GoalHours) => void;
-  startSession: () => Promise<void>;
-  endSession: () => Promise<void>;
 }
 
 const FastContext = createContext<FastContextValue | null>(null);
@@ -43,15 +41,6 @@ export function FastProvider(props: PropsWithChildren) {
 
   const activeSession = useMemo(() => findRunning(sessions), [sessions]);
 
-  const startSession = async () => {
-    await db.sessions.add({ goalHours, startedAt: new Date(), endedAt: null });
-  };
-
-  const endSession = async () => {
-    if (!activeSession) return;
-    await db.sessions.update(activeSession.id, { endedAt: new Date() });
-  };
-
   return (
     <FastContext.Provider
       value={{
@@ -59,8 +48,6 @@ export function FastProvider(props: PropsWithChildren) {
         activeSession,
         goalHours,
         setGoalHours,
-        startSession,
-        endSession,
       }}
     >
       {props.children}

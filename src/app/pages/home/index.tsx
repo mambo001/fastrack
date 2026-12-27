@@ -9,28 +9,56 @@ import {
   Stack,
   Typography,
   Skeleton,
+  Snackbar,
+  type SnackbarCloseReason,
 } from "@mui/material";
 import { format } from "date-fns";
-import type { PropsWithChildren } from "react";
+import { useState, type PropsWithChildren } from "react";
 
 import { SplitButton } from "./split-button";
 import { CircularWithValueLabel } from "./progress-bar";
 import { useFastContext } from "../../context";
 import { goalTime } from "../../../lib/session";
+import {
+  endSession,
+  resumeSession,
+  startSession,
+} from "../../../dexie/sessions";
 
 function formatClock(date: Date) {
   return format(date, "E, h:mm a");
 }
 
 export function Home() {
-  const { activeSession, startSession, endSession } = useFastContext();
+  const { activeSession, goalHours } = useFastContext();
+  // The fast that was just ended, kept so Undo can carry it on.
+  const [endedId, setEndedId] = useState<number | null>(null);
 
   const handleStartFastingClick = () => {
-    void startSession();
+    setEndedId(null);
+    void startSession(goalHours);
   };
 
-  const handleStopFastingClick = () => {
-    void endSession();
+  const handleStopFastingClick = async () => {
+    if (!activeSession) return;
+    const { id } = activeSession;
+    await endSession(id);
+    setEndedId(id);
+  };
+
+  const handleUndoClick = async () => {
+    if (endedId === null) return;
+    setEndedId(null);
+    await resumeSession(endedId);
+  };
+
+  const handleEndedToastClose = (
+    _event: unknown,
+    reason?: SnackbarCloseReason,
+  ) => {
+    // A tap somewhere else must not take the Undo away.
+    if (reason === "clickaway") return;
+    setEndedId(null);
   };
 
   return (
@@ -93,6 +121,19 @@ export function Home() {
           )}
         </CardActions>
       </Card>
+      <Snackbar
+        open={endedId !== null}
+        autoHideDuration={10_000}
+        onClose={handleEndedToastClose}
+        message="Fast ended"
+        // Sits above the bottom navigation instead of on top of it.
+        sx={{ bottom: { xs: 72, sm: 80 } }}
+        action={
+          <Button color="secondary" size="small" onClick={handleUndoClick}>
+            UNDO
+          </Button>
+        }
+      />
     </HomeLayout>
   );
 }

@@ -84,3 +84,30 @@ test.describe("deleting a fast", () => {
     ).toBeVisible();
   });
 });
+
+test.describe("starting and breaking a fast", () => {
+  test("a double click starts only one fast", async ({ page }) => {
+    await page.goto("./");
+
+    await page.getByRole("button", { name: "Start Fasting" }).dblclick();
+
+    await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
+    const rows = await readSessions(page);
+    expect(rows).toHaveLength(1);
+    expect(rows[0]?.endedAt).toBeNull();
+  });
+
+  test("breaking a fast can be undone", async ({ page }) => {
+    await openAppWith(page, [running(5)]);
+    const before = await readSessions(page);
+
+    await page.getByRole("button", { name: "Break Fast" }).click();
+    await expect(
+      page.getByRole("button", { name: "Start Fasting" }),
+    ).toBeVisible();
+    await page.getByRole("button", { name: "Undo" }).click();
+
+    await expect(page.getByRole("button", { name: "Break Fast" })).toBeVisible();
+    expect(await readSessions(page)).toEqual(before);
+  });
+});
