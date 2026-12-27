@@ -1,4 +1,4 @@
-import { useCallback, useId, useRef, type ReactNode } from "react";
+import { useCallback, useEffect, useId, useRef, type ReactNode } from "react";
 import Box from "@mui/material/Box";
 import ButtonBase from "@mui/material/ButtonBase";
 import SwipeableDrawer from "@mui/material/SwipeableDrawer";
@@ -26,6 +26,19 @@ function readSheet(state: unknown): Sheet | null {
 // The history entry that is already being left, so that two requests to
 // close the same sheet go back one step and not two.
 let leavingKey: string | null = null;
+
+/**
+ * Whether going back stays inside the app. The router numbers its history
+ * entries from zero and keeps the number in each entry's state.
+ */
+function hasEntryBefore(): boolean {
+  const state: unknown = window.history.state;
+  const idx =
+    typeof state === "object" && state !== null
+      ? (state as { idx?: unknown }).idx
+      : undefined;
+  return typeof idx === "number" && idx > 0;
+}
 
 /**
  * Which sheet is open, and the two ways to change that.
@@ -56,14 +69,25 @@ export function useSheet() {
     [navigate, pauseTaps, pathname, search],
   );
 
+  // Once the entry has been left it is no longer being left. The forward
+  // button can bring the sheet back, and then it has to close again.
+  useEffect(() => {
+    if (leavingKey !== null && leavingKey !== location.key) leavingKey = null;
+  }, [location.key]);
+
   const close = useCallback(() => {
     const { key, isOpen } = current.current;
     if (!isOpen || leavingKey === key) return;
-    leavingKey = key;
     // The sheet slides away and uncovers the screen.
     pauseTaps();
-    navigate(-1);
-  }, [navigate, pauseTaps]);
+    if (hasEntryBefore()) {
+      leavingKey = key;
+      navigate(-1);
+    } else {
+      // Nothing to go back to, so the entry itself gives the sheet up.
+      navigate({ pathname, search }, { replace: true, state: null });
+    }
+  }, [navigate, pauseTaps, pathname, search]);
 
   return { sheet, open, close };
 }

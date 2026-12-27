@@ -99,6 +99,57 @@ test.describe("the goal sheet", () => {
     ).toBeVisible();
   });
 
+  test("can be closed again after the forward button brought it back", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    await goalRow(page).click();
+    await expect(goalSheet(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(goalSheet(page)).toBeHidden();
+
+    await page.goForward();
+    await expect(goalSheet(page)).toBeVisible();
+    await page.keyboard.press("Escape");
+    await expect(goalSheet(page)).toBeHidden();
+
+    // And once more, this time by picking.
+    await page.goForward();
+    await expect(goalSheet(page)).toBeVisible();
+    await goalSheet(page).getByRole("radio", { name: /^20 hours/ }).click();
+    await expect(goalSheet(page)).toBeHidden();
+    await expect(goalRow(page)).toHaveAccessibleName("Goal: 20 hours");
+    await expect(
+      page.getByRole("heading", { level: 1, name: "Today" }),
+    ).toBeVisible();
+  });
+
+  test("closes without leaving the app when there is nothing to go back to", async ({
+    page,
+  }) => {
+    await page.goto("./");
+    await expect(page.getByRole("button", { name: "Start fast" })).toBeVisible();
+    // The sheet's step is made the first one the app knows of.
+    await page.evaluate(() =>
+      history.replaceState(
+        { ...history.state, usr: { sheet: { kind: "goal" } }, idx: 0 },
+        "",
+      ),
+    );
+    await page.reload();
+    await expect(goalSheet(page)).toBeVisible();
+
+    await goalSheet(page).getByRole("radio", { name: /^18 hours/ }).click();
+
+    await expect(goalSheet(page)).toBeHidden();
+    await expect(goalRow(page)).toHaveAccessibleName("Goal: 18 hours");
+    await expect(page).toHaveURL(/\/fastrack\/(#\/)?$/);
+    // It stays closed over a reload too.
+    await page.reload();
+    await expect(goalRow(page)).toBeVisible();
+    await expect(goalSheet(page)).toBeHidden();
+  });
+
   test("a double tap on a goal does not start a fast", async ({ page }) => {
     await installClock(page);
     await page.goto("./");
